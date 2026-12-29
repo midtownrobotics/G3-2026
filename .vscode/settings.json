@@ -1,4 +1,6 @@
 {
+  "java.jdt.ls.java.home": "C:/Users/Public/wpilib/2027/jdk/25",
+  "java.import.gradle.java.home": "C:/Users/Public/wpilib/2027/jdk/25",
   "java.configuration.updateBuildConfiguration": "automatic",
   "java.server.launchMode": "Standard",
   "files.exclude": {
