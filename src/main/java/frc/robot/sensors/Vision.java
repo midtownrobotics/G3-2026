@@ -6,28 +6,29 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import org.littletonrobotics.junction.Logger;
-import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
+import frc.lib.tuning.LoggedBoolean;
 import org.photonvision.simulation.VisionSystemSim;
 
-import edu.wpi.first.apriltag.AprilTagFieldLayout;
-import edu.wpi.first.apriltag.AprilTagFields;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.math.interpolation.TimeInterpolatableBuffer;
-import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Commands;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
-import edu.wpi.first.wpilibj2.command.button.Trigger;
+import org.wpilib.fields.Field;
+import org.wpilib.fields.Fields;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.interpolation.TimeInterpolatableBuffer;
+import org.wpilib.system.Timer;
+import frc.lib.tuning.Dashboard;
+import frc.lib.command.Command;
+import frc.lib.command.Commands;
+import frc.lib.command.MechanismBase;
+import org.wpilib.command3.Trigger;
 import frc.lib.Watchdawg;
 import frc.robot.LoopToggles;
 import frc.robot.LoopToggles.LoopToggle;
 import frc.robot.Robot;
+import frc.robot.constants.FieldConstants;
 import frc.robot.sensors.Camera.PoseObservation;
 
-public class Vision extends SubsystemBase {
-  private static final double kMaxDistanceFromFusedPose = 4.0; // meters
+public class Vision extends MechanismBase {
+  private static final double kMaxDistanceFromFusedPose = 4.0;
   private static final double kVisionTimeoutSeconds = 1.0;
 
   private final List<Camera> m_cameras;
@@ -39,7 +40,7 @@ public class Vision extends SubsystemBase {
   private final LoopToggle m_loopEnabled = LoopToggles.create("Vision");
   private final TimeInterpolatableBuffer<Pose2d> m_acceptedObservations;
 
-  private final LoggedNetworkBoolean m_enableVisionObservations = new LoggedNetworkBoolean(
+  private final LoggedBoolean m_enableVisionObservations = new LoggedBoolean(
       "Toggles/UseVisionObservations", true);
 
   private boolean m_hasVisionUpdate;
@@ -63,8 +64,8 @@ public class Vision extends SubsystemBase {
 
     if (Robot.isSimulation()) {
       m_visionSim = new VisionSystemSim("main");
-      m_visionSim.addAprilTags(AprilTagFieldLayout.loadField(AprilTagFields.k2026RebuiltWelded));
-      // m_cameras.forE\ach(c -> m_visionSim.addCamera(c.getSimCamera(), c.getRobotToCamera()));
+      m_visionSim.addAprilTags(FieldConstants.kTagLayout);
+
     }
 
     m_hasVisionUpdateTrigger = new Trigger(this::hasVisionUpdate);
@@ -73,9 +74,9 @@ public class Vision extends SubsystemBase {
 
     m_watchdog = new Watchdawg(getClass());
 
-    SmartDashboard.putData("Commands/Vision/ResetRobotPoseToLatestVisionPose",
+    Dashboard.putData("Commands/Vision/ResetRobotPoseToLatestVisionPose",
         resetRobotPoseToLatestVisionPoseCommand());
-    SmartDashboard.putData("Commands/Vision/OdometryOnlyMode", odometryOnlyModeCommand());
+    Dashboard.putData("Commands/Vision/OdometryOnlyMode", odometryOnlyModeCommand());
   }
 
   @Override
@@ -115,13 +116,9 @@ public class Vision extends SubsystemBase {
             .getDistance(observation.pose().toPose2d().getTranslation());
         Logger.recordOutput("Vision/" + observation.cameraName() + "/distFromFusedPose", distFromFused);
 
-        // if (poseTrusted && distFromFused > kMaxDistanceFromFusedPose) {
-        //   continue;
-        // }
-
         m_acceptedObservations.addSample(observation.timestamp(), observation.pose().toPose2d());
         m_hasAcceptedVisionUpdate = true;
-        m_lastAcceptedVisionTimestamp = Timer.getFPGATimestamp();
+        m_lastAcceptedVisionTimestamp = Timer.getTimestamp();
 
         if (m_enableVisionObservations.get()) {
           m_addVisionMeasurement.accept(observation);
@@ -171,7 +168,7 @@ public class Vision extends SubsystemBase {
   }
 
   public boolean hasRecentAcceptedVision() {
-    return Timer.getFPGATimestamp() - m_lastAcceptedVisionTimestamp < kVisionTimeoutSeconds;
+    return Timer.getTimestamp() - m_lastAcceptedVisionTimestamp < kVisionTimeoutSeconds;
   }
 
   public Trigger getHasRecentAcceptedVisionTrigger() {
@@ -195,10 +192,6 @@ public class Vision extends SubsystemBase {
     m_enableVisionObservations.set(enabled);
   }
 
-  /**
-   * Toggle-style dashboard button: while scheduled, no vision measurements are fused into the pose
-   * estimator, so the robot runs on wheel odometry + gyro only. Press again to re-enable vision.
-   */
   public Command odometryOnlyModeCommand() {
     return Commands.startEnd(
         () -> setVisionObservationsEnabled(false),

@@ -1,9 +1,9 @@
 package frc.robot.subsystems.shooter;
 
-import static edu.wpi.first.units.Units.Amps;
-import static edu.wpi.first.units.Units.Degrees;
-import static edu.wpi.first.units.Units.Rotations;
-import static edu.wpi.first.units.Units.Seconds;
+import static org.wpilib.units.Units.Amps;
+import static org.wpilib.units.Units.Degrees;
+import static org.wpilib.units.Units.Rotations;
+import static org.wpilib.units.Units.Seconds;
 
 import com.ctre.phoenix6.BaseStatusSignal;
 import com.ctre.phoenix6.StatusSignal;
@@ -28,9 +28,9 @@ import com.ctre.phoenix6.signals.NeutralModeValue;
 import com.ctre.phoenix6.signals.SensorDirectionValue;
 import com.ctre.phoenix6.signals.StaticFeedforwardSignValue;
 
-import edu.wpi.first.units.measure.Angle;
-import edu.wpi.first.units.measure.Current;
-import edu.wpi.first.units.measure.Voltage;
+import org.wpilib.units.measure.Angle;
+import org.wpilib.units.measure.Current;
+import org.wpilib.units.measure.Voltage;
 import frc.lib.Gains;
 import frc.lib.MotionProfile;
 import frc.lib.PhoenixUtil;
@@ -43,35 +43,24 @@ public class TurretIOTalonFX implements TurretIO {
   private static final Angle kLowSoftLimit = Degrees.of(-90);
   private static final Angle kHighSoftLimit = Degrees.of(270);
 
-  /**
-   * Ceiling on closed-loop output. Under torque-current FOC this, not the stator current limit, is
-   * what bounds the loop, so it is kept at the stator limit the mechanism was already validated at.
-   */
   private static final Current kPeakTorqueCurrent = Amps.of(60);
 
-  /**
-   * Gains in amps, as tuned on the robot under torque-current FOC. These are already in output
-   * units — they are not voltage gains and must not be rescaled again. kV is deliberately zero:
-   * under torque control a zero output already holds a constant velocity, so kV is unnecessary.
-   */
   public static final Gains kDefaultGains = new Gains(7000, 0, 80, 5, 0, 0, 0);
 
   public static final MotionProfile kDefaultMotionProfile = new MotionProfile(8, 9);
 
   private final TalonFX m_motor;
   private final CANcoder m_encoder1;
-  // private final CANcoder m_encoder2;
 
   private final StatusSignal<Angle> m_positionSignal;
-  private final StatusSignal<edu.wpi.first.units.measure.AngularVelocity> m_velocitySignal;
-  private final StatusSignal<edu.wpi.first.units.measure.Voltage> m_appliedVoltsSignal;
-  private final StatusSignal<edu.wpi.first.units.measure.Current> m_statorCurrentSignal;
-  private final StatusSignal<edu.wpi.first.units.measure.Current> m_supplyCurrentSignal;
-  private final StatusSignal<edu.wpi.first.units.measure.Current> m_torqueCurrentSignal;
+  private final StatusSignal<org.wpilib.units.measure.AngularVelocity> m_velocitySignal;
+  private final StatusSignal<org.wpilib.units.measure.Voltage> m_appliedVoltsSignal;
+  private final StatusSignal<org.wpilib.units.measure.Current> m_statorCurrentSignal;
+  private final StatusSignal<org.wpilib.units.measure.Current> m_supplyCurrentSignal;
+  private final StatusSignal<org.wpilib.units.measure.Current> m_torqueCurrentSignal;
   private final StatusSignal<Double> m_closedLoopReferenceSignal;
   private final StatusSignal<Double> m_closedLoopErrorSignal;
   private final StatusSignal<Angle> m_encoder1AbsolutePosition;
-  // private final StatusSignal<Angle> m_encoder2AbsolutePosition;
 
   private final MotionMagicTorqueCurrentFOC m_positionRequest = new MotionMagicTorqueCurrentFOC(0);
   private final TorqueCurrentFOC m_torqueCurrentRequest = new TorqueCurrentFOC(0);
@@ -82,16 +71,14 @@ public class TurretIOTalonFX implements TurretIO {
   public TurretIOTalonFX() {
     m_motor = new TalonFX(Ports.kTurretYaw.canId(), Ports.kTurretYaw.canbus());
     m_encoder1 = new CANcoder(Ports.kTurretYawEncoder1.canId(), Ports.kTurretYawEncoder1.canbus());
-    // m_encoder2 = new CANcoder(Ports.kTurretYawEncoder2.canId(), Ports.kTurretYawEncoder2.canbus());
 
     TalonFXConfiguration config = new TalonFXConfiguration();
 
     config.Slot0 = toSlot0(kDefaultGains);
 
     config.Feedback = new FeedbackConfigs()
-        // .withRotorToSensorRatio(kRotorToSensorRatio)
+
         .withSensorToMechanismRatio(kSensorToMechanismRatio * kRotorToSensorRatio);
-    // .withFusedCANcoder(m_encoder1);
 
     config.MotorOutput = new MotorOutputConfigs()
         .withNeutralMode(NeutralModeValue.Brake)
@@ -109,7 +96,6 @@ public class TurretIOTalonFX implements TurretIO {
         .withPeakForwardTorqueCurrent(kPeakTorqueCurrent)
         .withPeakReverseTorqueCurrent(kPeakTorqueCurrent.unaryMinus());
 
-    // The voltage ramps only bound the open-loop setVoltage path; torque requests need their own.
     config.OpenLoopRamps = new OpenLoopRampsConfigs()
         .withVoltageOpenLoopRampPeriod(Seconds.of(0.25))
         .withTorqueOpenLoopRampPeriod(Seconds.of(0.25));
@@ -125,7 +111,6 @@ public class TurretIOTalonFX implements TurretIO {
 
     PhoenixUtil.tryUntilOk(5, () -> m_motor.getConfigurator().apply(config));
 
-    // Configure CANcoders
     CANcoderConfiguration encoder1Config = new CANcoderConfiguration();
     CANcoderConfiguration encoder2Config = new CANcoderConfiguration();
 
@@ -135,9 +120,7 @@ public class TurretIOTalonFX implements TurretIO {
     encoder2Config.MagnetSensor.withMagnetOffset(Rotations.of(0.21484375));
 
     PhoenixUtil.tryUntilOk(5, () -> m_encoder1.getConfigurator().apply(encoder1Config));
-    // PhoenixUtil.tryUntilOk(5, () -> m_encoder2.getConfigurator().apply(encoder2Config));
 
-    // Cache status signals
     m_positionSignal = m_motor.getPosition();
     m_velocitySignal = m_motor.getVelocity();
     m_appliedVoltsSignal = m_motor.getMotorVoltage();
@@ -147,7 +130,6 @@ public class TurretIOTalonFX implements TurretIO {
     m_closedLoopReferenceSignal = m_motor.getClosedLoopReference();
     m_closedLoopErrorSignal = m_motor.getClosedLoopError();
     m_encoder1AbsolutePosition = m_encoder1.getAbsolutePosition();
-    // m_encoder2AbsolutePosition = m_encoder2.getAbsolutePosition();
 
     BaseStatusSignal.setUpdateFrequencyForAll(
         50,
@@ -160,30 +142,7 @@ public class TurretIOTalonFX implements TurretIO {
         m_closedLoopReferenceSignal,
         m_closedLoopErrorSignal,
         m_encoder1AbsolutePosition);
-    // m_encoder2AbsolutePosition);
 
-    // PhoenixUtil.tryUntilOk(5,
-    // () -> BaseStatusSignal.refreshAll(m_encoder1AbsolutePosition, m_encoder2AbsolutePosition));
-
-    // Seed motor position from CANcoder absolute position
-    // EasyCRTConfig easyCRTConfig = new EasyCRTConfig(m_encoder1AbsolutePosition::getValue,
-    //     m_encoder2AbsolutePosition::getValue)
-    //     .withAbsoluteEncoder1GearingStages(82, 10)
-    //     .withAbsoluteEncoder2GearingStages(82, 10, 20, 21)
-    //     .withMechanismRange(kLowSoftLimit, kHighSoftLimit)
-    //     .withMatchTolerance(Rotations.of(0.01));
-
-    // EasyCRT easyCRT = new EasyCRT(easyCRTConfig);
-
-    // easyCRT.getAngleOptional().ifPresentOrElse(m_motor::setPosition,
-    //     () -> {
-    //       DriverStation.reportError(
-    //           "Unable to seed turret position from CANcoder absolute position\n" + "Encoder 1 position: "
-    //               + m_encoder1AbsolutePosition.getValue().in(Degrees)
-    //               + "\nEncoder 2 position: " + m_encoder2AbsolutePosition.getValue().in(Degrees),
-    //           true);
-    //       m_motor.setPosition(Degrees.of(90));
-    //     });
     m_motor.setPosition(Degrees.of(90));
   }
 
@@ -199,7 +158,6 @@ public class TurretIOTalonFX implements TurretIO {
         m_closedLoopReferenceSignal,
         m_closedLoopErrorSignal,
         m_encoder1AbsolutePosition);
-    // m_encoder2AbsolutePosition);
 
     inputs.position = m_positionSignal.getValue();
     inputs.velocity = m_velocitySignal.getValue();
@@ -210,7 +168,7 @@ public class TurretIOTalonFX implements TurretIO {
     inputs.closedLoopReference = Rotations.of(m_closedLoopReferenceSignal.getValue());
     inputs.closedLoopError = Rotations.of(m_closedLoopErrorSignal.getValue());
     inputs.encoder1AbsolutePosition = m_encoder1AbsolutePosition.getValue();
-    // inputs.encoder2AbsolutePosition = m_encoder2AbsolutePosition.getValue();
+
     inputs.setpoint = m_setpoint;
     inputs.motorConnected = m_motor.isAlive();
   }
@@ -241,13 +199,8 @@ public class TurretIOTalonFX implements TurretIO {
     m_motor.setPosition(angle);
   }
 
-  /**
-   * Maps an angle from any range to the range defined by the turret's soft limits.
-   * @param angle
-   * @return
-   */
   private Angle mapAngleToLimits(Angle angle) {
-    // Shift by +90 so that soft-limit low (-90) maps to 0, wrap to [0,360), then shift back.
+
     double mappedDegrees = (angle.in(Degrees) - kLowSoftLimit.in(Degrees) + 360) % 360
         + kLowSoftLimit.in(Degrees);
     return Degrees.of(mappedDegrees);
@@ -261,12 +214,10 @@ public class TurretIOTalonFX implements TurretIO {
         .withKS(gains.kS())
         .withKV(gains.kV())
         .withKA(gains.kA())
-        // Motion Magic always has a velocity setpoint to take the sign of, which avoids the
-        // dithering that closed-loop-sign kS can cause when sitting on target.
+
         .withStaticFeedforwardSign(StaticFeedforwardSignValue.UseVelocitySign);
   }
 
-  /** Constraints are in mechanism rotations, matching the configured sensor-to-mechanism ratio. */
   private static MotionMagicConfigs toMotionMagic(MotionProfile profile) {
     return new MotionMagicConfigs()
         .withMotionMagicCruiseVelocity(profile.cruiseVelocity())

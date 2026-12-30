@@ -3,11 +3,11 @@ package frc.robot.controls;
 import java.util.ArrayList;
 import java.util.List;
 
-import edu.wpi.first.math.MathUtil;
-import edu.wpi.first.wpilibj.GenericHID.RumbleType;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Commands;
-import edu.wpi.first.wpilibj2.command.button.Trigger;
+import org.wpilib.math.util.MathUtil;
+import frc.lib.IOProtectionXboxController.RumbleType;
+import frc.lib.command.Command;
+import frc.lib.command.Commands;
+import org.wpilib.command3.Trigger;
 import frc.lib.IOProtectionXboxController;
 
 public class XboxControls implements Controls {
@@ -98,13 +98,13 @@ public class XboxControls implements Controls {
 
   @Override
   public Trigger increaseHoodAngle() {
-    // return m_controller.povUp();
+
 		return new Trigger(() -> false);
   }
 
   @Override
   public Trigger decreaseHoodAngle() {
-    // return m_controller.povDown();
+
 		return new Trigger(() -> false);
   }
 

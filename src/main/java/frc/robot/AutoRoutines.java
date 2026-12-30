@@ -1,25 +1,25 @@
 package frc.robot;
 
-import static edu.wpi.first.units.Units.Inches;
-import static edu.wpi.first.units.Units.Meters;
-import static edu.wpi.first.units.Units.Seconds;
+import static org.wpilib.units.Units.Inches;
+import static org.wpilib.units.Units.Meters;
+import static org.wpilib.units.Units.Seconds;
 
 import java.util.Set;
 
 import choreo.auto.AutoFactory;
 import choreo.auto.AutoRoutine;
 import choreo.auto.AutoTrajectory;
-import edu.wpi.first.math.controller.PIDController;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Commands;
+import org.wpilib.math.controller.PIDController;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
+import frc.lib.command.Command;
+import frc.lib.command.Commands;
 import frc.lib.GeometryUtil;
 import frc.lib.LoggedTunableNumber;
 import frc.robot.commands.RobotCommands;
-import frc.robot.lib.BLine.FollowPath;
-import frc.robot.lib.BLine.Path;
-import frc.robot.lib.BLine.Path.PathConstraints;
+import BLine.FollowPath;
+import BLine.Path;
+import BLine.Path.PathConstraints;
 import frc.robot.subsystems.drive.Drive;
 
 public class AutoRoutines {
@@ -43,18 +43,18 @@ public class AutoRoutines {
         m_drive = drive;
 
         Path.setDefaultGlobalConstraints(new Path.DefaultGlobalConstraints(
-                4.729,   
-                12.044,  
-                682.5,   
-                2945.6,  
-                Inches.of(1).in(Meters),    
+                4.729,
+                12.044,
+                682.5,
+                2945.6,
+                Inches.of(1).in(Meters),
                 2.0,
-                0.3));   
+                0.3));
 
         pathBuilder = new FollowPath.Builder(
                 drive,
                 drive::getPose,
-                drive::getChassisSpeeds,
+                drive::getChassisVelocities,
                 drive::runVelocity,
                 new PIDController(7.0, 0.0, 0.0),
                 new PIDController(5.0, 0.0, 0.0),
@@ -62,7 +62,7 @@ public class AutoRoutines {
     }
 
     public Command driveToPose(Pose2d target) {
-        return pathBuilder.build(new Path(new Path.Waypoint(target)));
+        return Commands.wrap(pathBuilder.build(new Path(new Path.Waypoint(target))));
     }
 
     public Command trenchSupport() {
@@ -81,7 +81,7 @@ public class AutoRoutines {
                     new Path.Waypoint(exit));
 
             return pathBuilder.build(path);
-        }, Set.of(m_drive));
+        });
     }
 
     public AutoRoutine MadtownLeft() {
@@ -158,7 +158,7 @@ public class AutoRoutines {
 
         routine.active().onTrue(
                 Commands.sequence(
-                        Commands.defer(() -> Commands.waitSeconds(m_hubSwipeDelaySeconds.get()), Set.of()),
+                        Commands.defer(() -> Commands.waitSeconds(m_hubSwipeDelaySeconds.get())),
                         HubSwipe.resetOdometry(),
                         HubSwipe.cmd()));
         return routine;
@@ -176,7 +176,7 @@ public class AutoRoutines {
 
         routine.active().onTrue(
                 Commands.sequence(
-                        Commands.defer(() -> Commands.waitSeconds(m_hubSwipeDelaySeconds.get()), Set.of()),
+                        Commands.defer(() -> Commands.waitSeconds(m_hubSwipeDelaySeconds.get())),
                         HubSwipe.resetOdometry(),
                         HubSwipe.cmd()));
         return routine;
@@ -239,18 +239,15 @@ public class AutoRoutines {
                         copy1002left.cmd()));
         return routine;
     }
-		
+
 		public AutoRoutine match13Depot() {
         AutoRoutine routine = m_autoFactory.newRoutine("match13Depot");
         AutoTrajectory CenterDepot = routine.trajectory("CenterDepot");
-        //AutoTrajectory DepotMiddle = routine.trajectory("DepotMiddle");
 
         CenterDepot.active().onTrue(m_robotCommands.runIntake());
         CenterDepot.active().onTrue(m_robotCommands.revShooterCommand());
 				CenterDepot.done().onTrue(m_robotCommands.startShootingCommand());
         CenterDepot.doneDelayed(8);
-
-      //  DepotMiddle.active().onTrue(m_robotCommands.fill());
 
         routine.active().onTrue(
                 Commands.sequence(
@@ -263,7 +260,7 @@ public class AutoRoutines {
         AutoRoutine rightHubCleanUp = m_autoFactory.newRoutine("rightHubCleanUp");
         AutoTrajectory RightTrenchToCenterBack = rightHubCleanUp.trajectory("RightTrenchToCenterBack");
         AutoTrajectory RightHubCleanup = rightHubCleanUp.trajectory("RightHubCleanup");
-				AutoTrajectory BackwardsBump = rightHubCleanUp.trajectory("BackwardsBump").mirrorY(); 
+				AutoTrajectory BackwardsBump = rightHubCleanUp.trajectory("BackwardsBump").mirrorY();
 				AutoTrajectory LeftBumpToDepot = rightHubCleanUp.trajectory("LeftBumpToDepot");
 
 				RightTrenchToCenterBack.done().onTrue(RightHubCleanup.cmd());

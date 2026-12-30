@@ -1,13 +1,13 @@
 package frc.robot.sensors;
 
-import static edu.wpi.first.units.Units.Degrees;
-import static edu.wpi.first.units.Units.Meters;
+import static org.wpilib.units.Units.Degrees;
+import static org.wpilib.units.Units.Meters;
 
-import edu.wpi.first.units.Units;
-import edu.wpi.first.units.measure.Angle;
-import edu.wpi.first.units.measure.Distance;
-import edu.wpi.first.wpilibj.Alert;
-import edu.wpi.first.wpilibj.Alert.AlertType;
+import org.wpilib.units.Units;
+import org.wpilib.units.measure.Angle;
+import org.wpilib.units.measure.Distance;
+import org.wpilib.util.Alert;
+import org.wpilib.util.Alert.Level;
 import java.util.List;
 import org.photonvision.PhotonCamera;
 import org.photonvision.simulation.PhotonCameraSim;
@@ -22,9 +22,9 @@ public class DetectionCam {
   public static final Distance kFuelDiameter = Meters.of(0.150114);
   public static final double kFocalLengthPixels = 500.0;
   private final Alert m_fuelDetectedOutsideOfBounds =
-      new Alert("Fuel Detected Outside Of Bounds", AlertType.kWarning);
+      new Alert("Fuel Detected Outside Of Bounds", Level.MEDIUM);
   private final Alert m_connectionAlert =
-      new Alert("Detection camera is not connected", AlertType.kWarning);
+      new Alert("Detection camera is not connected", Level.MEDIUM);
 
   public record DetectionResult(double[] targetX, double[] targetY) {}
 

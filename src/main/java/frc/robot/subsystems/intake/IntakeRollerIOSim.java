@@ -1,14 +1,14 @@
 package frc.robot.subsystems.intake;
 
-import static edu.wpi.first.units.Units.Amps;
-import static edu.wpi.first.units.Units.RPM;
-import static edu.wpi.first.units.Units.Volts;
+import static org.wpilib.units.Units.Amps;
+import static org.wpilib.units.Units.RPM;
+import static org.wpilib.units.Units.Volts;
 
-import edu.wpi.first.math.MathUtil;
-import edu.wpi.first.math.system.plant.DCMotor;
-import edu.wpi.first.math.system.plant.LinearSystemId;
-import edu.wpi.first.units.measure.Voltage;
-import edu.wpi.first.wpilibj.simulation.DCMotorSim;
+import org.wpilib.math.util.MathUtil;
+import org.wpilib.math.system.DCMotor;
+import org.wpilib.math.system.Models;
+import org.wpilib.units.measure.Voltage;
+import org.wpilib.simulation.DCMotorSim;
 
 public class IntakeRollerIOSim implements IntakeRollerIO {
   private static final double kGearRatio = 1.0;
@@ -20,7 +20,7 @@ public class IntakeRollerIOSim implements IntakeRollerIO {
   private Voltage m_setpoint = Volts.zero();
 
   public IntakeRollerIOSim() {
-    m_sim = new DCMotorSim(LinearSystemId.createDCMotorSystem(MOTOR, MOI, kGearRatio), MOTOR);
+    m_sim = new DCMotorSim(Models.angularPositionFromPhysicalConstants(MOTOR, MOI, kGearRatio), MOTOR);
   }
 
   @Override
@@ -28,17 +28,17 @@ public class IntakeRollerIOSim implements IntakeRollerIO {
     m_sim.setInputVoltage(m_appliedVolts);
     m_sim.update(0.02);
 
-    inputs.velocity = RPM.of(m_sim.getAngularVelocityRPM());
+    inputs.velocity = RPM.of(org.wpilib.units.Units.RadiansPerSecond.of(m_sim.getAngularVelocity()).in(org.wpilib.units.Units.RPM));
     inputs.appliedVoltage = Volts.of(m_appliedVolts);
-    inputs.statorCurrent = Amps.of(m_sim.getCurrentDrawAmps());
-    inputs.supplyCurrent = Amps.of(m_sim.getCurrentDrawAmps());
+    inputs.statorCurrent = Amps.of(m_sim.getMotorCurrent());
+    inputs.supplyCurrent = Amps.of(m_sim.getMotorCurrent());
     inputs.setpoint = m_setpoint;
     inputs.motorConnected = true;
   }
 
   @Override
   public void setVoltage(Voltage voltage) {
-    m_appliedVolts = MathUtil.clamp(voltage.in(Volts), -12.0, 12.0);
+    m_appliedVolts = Math.clamp(voltage.in(Volts), -12.0, 12.0);
     m_setpoint = voltage;
   }
 

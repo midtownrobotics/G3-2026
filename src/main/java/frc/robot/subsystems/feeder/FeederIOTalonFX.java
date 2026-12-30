@@ -1,9 +1,9 @@
 package frc.robot.subsystems.feeder;
 
-import static edu.wpi.first.units.Units.Amps;
-import static edu.wpi.first.units.Units.RPM;
-import static edu.wpi.first.units.Units.RotationsPerSecond;
-import static edu.wpi.first.units.Units.Volts;
+import static org.wpilib.units.Units.Amps;
+import static org.wpilib.units.Units.RPM;
+import static org.wpilib.units.Units.RotationsPerSecond;
+import static org.wpilib.units.Units.Volts;
 
 import com.ctre.phoenix6.BaseStatusSignal;
 import com.ctre.phoenix6.StatusSignal;
@@ -22,9 +22,9 @@ import com.ctre.phoenix6.signals.MotorAlignmentValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
 import com.ctre.phoenix6.signals.StaticFeedforwardSignValue;
 
-import edu.wpi.first.units.measure.AngularVelocity;
-import edu.wpi.first.units.measure.Current;
-import edu.wpi.first.units.measure.Voltage;
+import org.wpilib.units.measure.AngularVelocity;
+import org.wpilib.units.measure.Current;
+import org.wpilib.units.measure.Voltage;
 import frc.lib.Gains;
 import frc.lib.PhoenixUtil;
 import frc.robot.constants.Ports;
@@ -32,30 +32,23 @@ import frc.robot.constants.Ports;
 public class FeederIOTalonFX implements FeederIO {
   private static final double kGearRatio = 2.0;
 
-  /**
-   * Ceiling on closed-loop output. Under torque-current FOC this, not the stator current limit, is
-   * what bounds the loop, so it is kept at the stator limit the mechanism was already validated at.
-   */
   private static final Current kPeakTorqueCurrent = Amps.of(120);
 
-  /** Starting gains, in amps. Tune these on the robot. */
   public static final Gains kDefaultGains = new Gains(10, 0, 0, 4.7, 0.06, 0, 0);
 
   private final TalonFX m_motorLeader;
   private final TalonFX m_motorFollower;
-  // private final CANrange m_fuelSensor;
 
-  private final StatusSignal<edu.wpi.first.units.measure.AngularVelocity> m_velocitySignal1;
-  private final StatusSignal<edu.wpi.first.units.measure.Voltage> m_appliedVoltsSignal1;
-  private final StatusSignal<edu.wpi.first.units.measure.Current> m_statorCurrentSignal1;
-  private final StatusSignal<edu.wpi.first.units.measure.Current> m_supplyCurrentSignal1;
-	  private final StatusSignal<edu.wpi.first.units.measure.AngularVelocity> m_velocitySignal2;
-  private final StatusSignal<edu.wpi.first.units.measure.Voltage> m_appliedVoltsSignal2;
-  private final StatusSignal<edu.wpi.first.units.measure.Current> m_statorCurrentSignal2;
-  private final StatusSignal<edu.wpi.first.units.measure.Current> m_supplyCurrentSignal2;
-  private final StatusSignal<edu.wpi.first.units.measure.Current> m_torqueCurrentSignal1;
-  private final StatusSignal<edu.wpi.first.units.measure.Current> m_torqueCurrentSignal2;
-  // private final StatusSignal<Distance> m_fuelSensorDistanceSignal;
+  private final StatusSignal<org.wpilib.units.measure.AngularVelocity> m_velocitySignal1;
+  private final StatusSignal<org.wpilib.units.measure.Voltage> m_appliedVoltsSignal1;
+  private final StatusSignal<org.wpilib.units.measure.Current> m_statorCurrentSignal1;
+  private final StatusSignal<org.wpilib.units.measure.Current> m_supplyCurrentSignal1;
+	  private final StatusSignal<org.wpilib.units.measure.AngularVelocity> m_velocitySignal2;
+  private final StatusSignal<org.wpilib.units.measure.Voltage> m_appliedVoltsSignal2;
+  private final StatusSignal<org.wpilib.units.measure.Current> m_statorCurrentSignal2;
+  private final StatusSignal<org.wpilib.units.measure.Current> m_supplyCurrentSignal2;
+  private final StatusSignal<org.wpilib.units.measure.Current> m_torqueCurrentSignal1;
+  private final StatusSignal<org.wpilib.units.measure.Current> m_torqueCurrentSignal2;
 
   private final VelocityTorqueCurrentFOC m_velocityRequest = new VelocityTorqueCurrentFOC(0);
   private final VoltageOut m_voltageRequest = new VoltageOut(0);
@@ -65,9 +58,7 @@ public class FeederIOTalonFX implements FeederIO {
   public FeederIOTalonFX() {
     m_motorLeader = new TalonFX(Ports.kFeederBeltLeader.canId(), Ports.kFeederBeltLeader.canbus());
     m_motorFollower = new TalonFX(Ports.kFeederBeltFollower.canId(), Ports.kFeederBeltFollower.canbus());
-    // m_fuelSensor = new CANrange(Ports.kFeederFuelSensor.canId(), Ports.kFeederFuelSensor.canbus());
 
-    // Configure TalonFX
     TalonFXConfiguration config = new TalonFXConfiguration();
 
     config.Feedback = new FeedbackConfigs().withSensorToMechanismRatio(kGearRatio);
@@ -89,11 +80,8 @@ public class FeederIOTalonFX implements FeederIO {
     PhoenixUtil.tryUntilOk(5, () -> m_motorLeader.getConfigurator().apply(config));
     PhoenixUtil.tryUntilOk(5, () -> m_motorFollower.getConfigurator().apply(config));
 
-    // Configure CANrange
     CANrangeConfiguration fuelSensorConfig = new CANrangeConfiguration();
-    // m_fuelSensor.getConfigurator().apply(fuelSensorConfig);
 
-    // Cache status signals
     m_velocitySignal1 = m_motorLeader.getVelocity();
     m_appliedVoltsSignal1 = m_motorLeader.getMotorVoltage();
     m_statorCurrentSignal1 = m_motorLeader.getStatorCurrent();
@@ -105,7 +93,6 @@ public class FeederIOTalonFX implements FeederIO {
     m_supplyCurrentSignal2 = m_motorFollower.getSupplyCurrent();
     m_torqueCurrentSignal1 = m_motorLeader.getTorqueCurrent();
     m_torqueCurrentSignal2 = m_motorFollower.getTorqueCurrent();
-    // m_fuelSensorDistanceSignal = m_fuelSensor.getDistance();
 
     BaseStatusSignal.setUpdateFrequencyForAll(
         50,
@@ -119,7 +106,6 @@ public class FeederIOTalonFX implements FeederIO {
         m_appliedVoltsSignal2,
         m_statorCurrentSignal2,
         m_supplyCurrentSignal2);
-    // m_fuelSensorDistanceSignal);
 
     m_motorFollower.setControl(new Follower(m_motorLeader.getDeviceID(), MotorAlignmentValue.Aligned));
   }
@@ -137,7 +123,6 @@ public class FeederIOTalonFX implements FeederIO {
         m_appliedVoltsSignal2,
         m_statorCurrentSignal2,
         m_supplyCurrentSignal2);
-    // m_fuelSensorDistanceSignal);
 
 		inputs.appliedVoltage1 = m_appliedVoltsSignal1.getValue();
 		inputs.appliedVoltage2 = m_appliedVoltsSignal2.getValue();
@@ -149,7 +134,7 @@ public class FeederIOTalonFX implements FeederIO {
 		inputs.supplyCurrent2 = m_supplyCurrentSignal2.getValue();
     inputs.torqueCurrent1 = m_torqueCurrentSignal1.getValue();
     inputs.torqueCurrent2 = m_torqueCurrentSignal2.getValue();
-    // inputs.fuelSensorDistance = m_fuelSensorDistanceSignal.getValue();
+
     inputs.setpoint = m_setpoint;
     inputs.motorConnected1 = m_motorLeader.isAlive();
 		inputs.motorConnected2 = m_motorFollower.isAlive();
@@ -180,7 +165,7 @@ public class FeederIOTalonFX implements FeederIO {
         .withKS(gains.kS())
         .withKV(gains.kV())
         .withKA(gains.kA())
-        // A velocity loop always has a velocity setpoint for kS to take its sign from.
+
         .withStaticFeedforwardSign(StaticFeedforwardSignValue.UseVelocitySign);
   }
 

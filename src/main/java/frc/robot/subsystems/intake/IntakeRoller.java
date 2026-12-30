@@ -1,25 +1,25 @@
 package frc.robot.subsystems.intake;
 
-import static edu.wpi.first.units.Units.Amps;
-import static edu.wpi.first.units.Units.RPM;
-import static edu.wpi.first.units.Units.Volts;
+import static org.wpilib.units.Units.Amps;
+import static org.wpilib.units.Units.RPM;
+import static org.wpilib.units.Units.Volts;
 
 import org.littletonrobotics.junction.Logger;
 
-import edu.wpi.first.wpilibj.Alert;
-import edu.wpi.first.wpilibj.Alert.AlertType;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import org.wpilib.util.Alert;
+import org.wpilib.util.Alert.Level;
+import frc.lib.command.Command;
+import frc.lib.command.MechanismBase;
 import frc.lib.Watchdawg;
 import frc.robot.LoopToggles;
 import frc.robot.LoopToggles.LoopToggle;
 
-public class IntakeRoller extends SubsystemBase {
+public class IntakeRoller extends MechanismBase {
   private final IntakeRollerIO m_io;
   private final IntakeRollerIOInputsAutoLogged m_inputs = new IntakeRollerIOInputsAutoLogged();
   private final Alert m_talonConnectionAlert = new Alert("IntakeRoller TalonFX motor is not connected",
-      AlertType.kWarning);
-  private final Alert m_stallAlert = new Alert("IntakeRoller stalling", AlertType.kWarning);
+      Level.MEDIUM);
+  private final Alert m_stallAlert = new Alert("IntakeRoller stalling", Level.MEDIUM);
   private final Watchdawg m_watchdog;
   private final LoopToggle m_loopEnabled = LoopToggles.create("IntakeRoller");
 
@@ -39,7 +39,7 @@ public class IntakeRoller extends SubsystemBase {
     Logger.processInputs("IntakeRoller", m_inputs);
 
     boolean highCurrent = m_inputs.statorCurrent.gt(Amps.of(68));
-    boolean notMoving = m_inputs.velocity.abs(RPM) < 120; // ~2 RPS in RPM
+    boolean notMoving = m_inputs.velocity.abs(RPM) < 120;
 
     m_talonConnectionAlert.set(!m_inputs.motorConnected);
     m_stallAlert.set(highCurrent && notMoving);

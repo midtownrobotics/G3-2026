@@ -1,9 +1,9 @@
 package frc.robot.subsystems.shooter;
 
-import static edu.wpi.first.units.Units.Amps;
-import static edu.wpi.first.units.Units.RPM;
-import static edu.wpi.first.units.Units.RotationsPerSecond;
-import static edu.wpi.first.units.Units.Volts;
+import static org.wpilib.units.Units.Amps;
+import static org.wpilib.units.Units.RPM;
+import static org.wpilib.units.Units.RotationsPerSecond;
+import static org.wpilib.units.Units.Volts;
 
 import com.ctre.phoenix6.BaseStatusSignal;
 import com.ctre.phoenix6.StatusSignal;
@@ -19,9 +19,9 @@ import com.ctre.phoenix6.signals.MotorAlignmentValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
 import com.ctre.phoenix6.signals.StaticFeedforwardSignValue;
 
-import edu.wpi.first.units.measure.AngularVelocity;
-import edu.wpi.first.units.measure.Current;
-import edu.wpi.first.units.measure.Voltage;
+import org.wpilib.units.measure.AngularVelocity;
+import org.wpilib.units.measure.Current;
+import org.wpilib.units.measure.Voltage;
 import frc.lib.Gains;
 import frc.lib.PhoenixUtil;
 import frc.robot.constants.Ports;
@@ -29,32 +29,22 @@ import frc.robot.constants.Ports;
 public class FlywheelIOTalonFX implements FlywheelIO {
   private static final double kGearRatio = 1.0;
 
-  /**
-   * Ceiling on closed-loop output. Under torque-current FOC this, not the stator current limit, is
-   * what bounds the loop, so it is kept at the stator limit the mechanism was already validated at.
-   */
   private static final Current kPeakTorqueCurrent = Amps.of(120);
 
-  /**
-   * Gains in amps, tuned on the robot under torque-current FOC — not voltage gains, so nothing
-   * rescales them. kV is deliberately zero: under torque control a zero output already holds a
-   * constant velocity. If the wheel settles below its target under load, add kA or a little kI
-   * rather than reintroducing kV.
-   */
   public static final Gains kDefaultGains = new Gains(10, 0, 0, 11.75, 0.2, 0, 0);
 
   private final TalonFX m_motor1;
   private final TalonFX m_motor2;
 
-  private final StatusSignal<edu.wpi.first.units.measure.AngularVelocity> m_velocity1Signal;
-  private final StatusSignal<edu.wpi.first.units.measure.AngularVelocity> m_velocity2Signal;
-  private final StatusSignal<edu.wpi.first.units.measure.Voltage> m_appliedVoltsSignal;
-  private final StatusSignal<edu.wpi.first.units.measure.Current> m_statorCurrent1Signal;
-  private final StatusSignal<edu.wpi.first.units.measure.Current> m_statorCurrent2Signal;
-  private final StatusSignal<edu.wpi.first.units.measure.Current> m_supplyCurrent1Signal;
-  private final StatusSignal<edu.wpi.first.units.measure.Current> m_supplyCurrent2Signal;
-  private final StatusSignal<edu.wpi.first.units.measure.Current> m_torqueCurrent1Signal;
-  private final StatusSignal<edu.wpi.first.units.measure.Current> m_torqueCurrent2Signal;
+  private final StatusSignal<org.wpilib.units.measure.AngularVelocity> m_velocity1Signal;
+  private final StatusSignal<org.wpilib.units.measure.AngularVelocity> m_velocity2Signal;
+  private final StatusSignal<org.wpilib.units.measure.Voltage> m_appliedVoltsSignal;
+  private final StatusSignal<org.wpilib.units.measure.Current> m_statorCurrent1Signal;
+  private final StatusSignal<org.wpilib.units.measure.Current> m_statorCurrent2Signal;
+  private final StatusSignal<org.wpilib.units.measure.Current> m_supplyCurrent1Signal;
+  private final StatusSignal<org.wpilib.units.measure.Current> m_supplyCurrent2Signal;
+  private final StatusSignal<org.wpilib.units.measure.Current> m_torqueCurrent1Signal;
+  private final StatusSignal<org.wpilib.units.measure.Current> m_torqueCurrent2Signal;
   private final StatusSignal<Double> m_closedLoopReferenceSignal;
   private final StatusSignal<Double> m_closedLoopErrorSignal;
 
@@ -83,10 +73,8 @@ public class FlywheelIOTalonFX implements FlywheelIO {
         .withPeakReverseTorqueCurrent(kPeakTorqueCurrent.unaryMinus());
     PhoenixUtil.tryUntilOk(5, () -> m_motor1.getConfigurator().apply(config));
 
-    // Motor 2 follows motor 1 inverted
     m_motor2.setControl(new Follower(m_motor1.getDeviceID(), MotorAlignmentValue.Opposed));
 
-    // Cache status signals
     m_velocity1Signal = m_motor1.getVelocity();
     m_velocity2Signal = m_motor2.getVelocity();
     m_appliedVoltsSignal = m_motor1.getMotorVoltage();
@@ -182,7 +170,7 @@ public class FlywheelIOTalonFX implements FlywheelIO {
         .withKS(gains.kS())
         .withKV(gains.kV())
         .withKA(gains.kA())
-        // A velocity loop always has a velocity setpoint for kS to take its sign from.
+
         .withStaticFeedforwardSign(StaticFeedforwardSignValue.UseVelocitySign);
   }
 

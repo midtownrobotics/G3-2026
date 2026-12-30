@@ -6,37 +6,27 @@ import java.util.List;
 import java.util.Map;
 
 import org.littletonrobotics.junction.Logger;
-import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
+import frc.lib.tuning.LoggedBoolean;
 
-import edu.wpi.first.wpilibj.Alert;
-import edu.wpi.first.wpilibj.Alert.AlertType;
-import edu.wpi.first.wpilibj.DriverStation;
+import org.wpilib.util.Alert;
+import org.wpilib.util.Alert.Level;
+import org.wpilib.driverstation.DriverStation;
 
-/**
- * Dashboard switches for skipping pieces of the main loop, so loop overruns can be bisected by
- * turning things off one at a time and watching {@code Watchdog/_Summary/robotPeriodicTotal}.
- *
- * <p>Toggles are <b>latched</b>: the NetworkTables value is only sampled while the driver station is
- * disabled. Flipping a switch mid-match therefore does nothing until the next disable, which keeps
- * someone from freezing odometry (and with it auto-aim, shoot-on-the-move, and path following) while
- * the robot is moving.
- */
 public final class LoopToggles {
   private static final Map<String, LoopToggle> s_toggles = new LinkedHashMap<>();
 
-  private static final Alert s_disabledAlert = new Alert("", AlertType.kWarning);
+  private static final Alert s_disabledAlert = new Alert("", Level.MEDIUM);
 
   public static final class LoopToggle {
     private final String m_name;
-    private final LoggedNetworkBoolean m_nt;
+    private final LoggedBoolean m_nt;
     private boolean m_latched = true;
 
     private LoopToggle(String name) {
       m_name = name;
-      m_nt = new LoggedNetworkBoolean("Toggles/Enabled/" + name, true);
+      m_nt = new LoggedBoolean("Toggles/Enabled/" + name, true);
     }
 
-    /** Whether the gated code should run this loop. */
     public boolean get() {
       return m_latched;
     }
@@ -49,14 +39,12 @@ public final class LoopToggles {
   private LoopToggles() {
   }
 
-  /** Creates a toggle, defaulted on, published at {@code Toggles/Enabled/<name>}. */
   public static LoopToggle create(String name) {
     return s_toggles.computeIfAbsent(name, LoopToggle::new);
   }
 
-  /** Call once per loop, before anything the toggles gate. */
   public static void periodic() {
-    boolean canSample = DriverStation.isDisabled();
+    boolean canSample = org.wpilib.driverstation.RobotState.isDisabled();
     List<String> disabled = new ArrayList<>();
 
     for (LoopToggle toggle : s_toggles.values()) {

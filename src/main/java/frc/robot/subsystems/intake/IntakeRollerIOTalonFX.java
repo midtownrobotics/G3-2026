@@ -1,8 +1,8 @@
 package frc.robot.subsystems.intake;
 
-import static edu.wpi.first.units.Units.Amps;
-import static edu.wpi.first.units.Units.Seconds;
-import static edu.wpi.first.units.Units.Volts;
+import static org.wpilib.units.Units.Amps;
+import static org.wpilib.units.Units.Seconds;
+import static org.wpilib.units.Units.Volts;
 
 import com.ctre.phoenix6.BaseStatusSignal;
 import com.ctre.phoenix6.StatusSignal;
@@ -15,7 +15,7 @@ import com.ctre.phoenix6.controls.VoltageOut;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.NeutralModeValue;
 
-import edu.wpi.first.units.measure.Voltage;
+import org.wpilib.units.measure.Voltage;
 import frc.robot.constants.Ports;
 
 public class IntakeRollerIOTalonFX implements IntakeRollerIO {
@@ -23,10 +23,10 @@ public class IntakeRollerIOTalonFX implements IntakeRollerIO {
 
   private final TalonFX m_motor;
 
-  private final StatusSignal<edu.wpi.first.units.measure.AngularVelocity> m_velocitySignal;
-  private final StatusSignal<edu.wpi.first.units.measure.Voltage> m_appliedVoltsSignal;
-  private final StatusSignal<edu.wpi.first.units.measure.Current> m_statorCurrentSignal;
-  private final StatusSignal<edu.wpi.first.units.measure.Current> m_supplyCurrentSignal;
+  private final StatusSignal<org.wpilib.units.measure.AngularVelocity> m_velocitySignal;
+  private final StatusSignal<org.wpilib.units.measure.Voltage> m_appliedVoltsSignal;
+  private final StatusSignal<org.wpilib.units.measure.Current> m_statorCurrentSignal;
+  private final StatusSignal<org.wpilib.units.measure.Current> m_supplyCurrentSignal;
 
   private final VoltageOut m_voltageRequest = new VoltageOut(0).withEnableFOC(true);
 
@@ -51,7 +51,6 @@ public class IntakeRollerIOTalonFX implements IntakeRollerIO {
 
     m_motor.getConfigurator().apply(config);
 
-    // Cache status signals
     m_velocitySignal = m_motor.getVelocity();
     m_appliedVoltsSignal = m_motor.getMotorVoltage();
     m_statorCurrentSignal = m_motor.getStatorCurrent();

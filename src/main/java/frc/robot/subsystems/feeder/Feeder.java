@@ -1,35 +1,35 @@
 package frc.robot.subsystems.feeder;
 
-import static edu.wpi.first.units.Units.Amps;
-import static edu.wpi.first.units.Units.Inches;
-import static edu.wpi.first.units.Units.Meters;
-import static edu.wpi.first.units.Units.RPM;
+import static org.wpilib.units.Units.Amps;
+import static org.wpilib.units.Units.Inches;
+import static org.wpilib.units.Units.Meters;
+import static org.wpilib.units.Units.RPM;
 
 import org.littletonrobotics.junction.Logger;
 
-import edu.wpi.first.math.filter.Debouncer.DebounceType;
-import edu.wpi.first.math.filter.LinearFilter;
-import edu.wpi.first.units.measure.AngularVelocity;
-import edu.wpi.first.units.measure.Distance;
-import edu.wpi.first.wpilibj.Alert;
-import edu.wpi.first.wpilibj.Alert.AlertType;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
-import edu.wpi.first.wpilibj2.command.button.Trigger;
+import org.wpilib.math.filter.Debouncer.DebounceType;
+import org.wpilib.math.filter.LinearFilter;
+import org.wpilib.units.measure.AngularVelocity;
+import org.wpilib.units.measure.Distance;
+import org.wpilib.util.Alert;
+import org.wpilib.util.Alert.Level;
+import frc.lib.tuning.Dashboard;
+import frc.lib.command.Command;
+import frc.lib.command.MechanismBase;
+import org.wpilib.command3.Trigger;
 import frc.lib.LoggedTunableNumber;
 import frc.lib.TunableGains;
 import frc.lib.Watchdawg;
 import frc.robot.LoopToggles;
 import frc.robot.LoopToggles.LoopToggle;
 
-public class Feeder extends SubsystemBase {
+public class Feeder extends MechanismBase {
   private final FeederIO m_io;
   private final FeederIOInputsAutoLogged m_inputs = new FeederIOInputsAutoLogged();
   private final LinearFilter m_fuelSensorFilter;
   private final Trigger m_fuelSensorTrippedTrigger;
-  private final Alert m_talonConnectionAlert = new Alert("Feeder TalonFX motor is not connected", AlertType.kWarning);
-  private final Alert m_stallAlert = new Alert("Feeder stalling", AlertType.kWarning);
+  private final Alert m_talonConnectionAlert = new Alert("Feeder TalonFX motor is not connected", Level.MEDIUM);
+  private final Alert m_stallAlert = new Alert("Feeder stalling", Level.MEDIUM);
   private final Watchdawg m_watchdog;
   private final LoopToggle m_loopEnabled = LoopToggles.create("Feeder");
 
@@ -41,20 +41,15 @@ public class Feeder extends SubsystemBase {
 
   private Distance m_filteredSensorDistance = Meters.zero();
 
-  /**
-   * Latest polled value of {@link #m_speedSetpoint}. Polled from {@link #periodic()} like the gains,
-   * so the dashboard value is picked up every loop whether or not the tuning command happens to be
-   * running, and the value the tuning command uses is logged.
-   */
   private AngularVelocity m_tuningSetpoint = RPM.zero();
 
   public Feeder(FeederIO io) {
     m_io = io;
     m_fuelSensorFilter = LinearFilter.movingAverage(4);
-    m_fuelSensorTrippedTrigger = new Trigger(this::getFuelSensorTripped).debounce(0.1, DebounceType.kFalling);
+    m_fuelSensorTrippedTrigger = new Trigger(this::getFuelSensorTripped).debounce(org.wpilib.units.Units.Seconds.of(0.1), DebounceType.FALLING);
     m_watchdog = new Watchdawg(getClass());
 
-    SmartDashboard.putData("TuningModes/feeder", tuningMode());
+    Dashboard.putData("TuningModes/feeder", tuningMode());
   }
 
   @Override
@@ -114,7 +109,6 @@ public class Feeder extends SubsystemBase {
     return run(() -> m_io.setSpeed(RPM.of(m_reverseSpeed.get()))).finallyDo(() -> m_io.stop());
   }
 
-  /** Spins to {@code /Tuning/Feeder/SpeedSetpointRPM} so the velocity loop can be tuned live. */
   public Command tuningMode() {
     return run(() -> m_io.setSpeed(m_tuningSetpoint)).finallyDo(() -> m_io.stop());
   }

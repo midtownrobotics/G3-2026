@@ -1,7 +1,7 @@
 package frc.robot.controls;
 
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.button.Trigger;
+import frc.lib.command.Command;
+import org.wpilib.command3.Trigger;
 
 public interface Controls {
   public static double kDriverJoystickThreshold = 0.1;

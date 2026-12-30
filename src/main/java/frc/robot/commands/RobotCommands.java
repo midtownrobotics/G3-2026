@@ -1,16 +1,16 @@
 package frc.robot.commands;
 
-import static edu.wpi.first.units.Units.Degrees;
-import static edu.wpi.first.units.Units.RPM;
-import static edu.wpi.first.units.Units.Seconds;
-import static edu.wpi.first.units.Units.Volts;
+import static org.wpilib.units.Units.Degrees;
+import static org.wpilib.units.Units.RPM;
+import static org.wpilib.units.Units.Seconds;
+import static org.wpilib.units.Units.Volts;
 
 import java.util.function.Supplier;
 
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Command.InterruptionBehavior;
-import edu.wpi.first.wpilibj2.command.Commands;
+import frc.lib.tuning.Dashboard;
+import frc.lib.command.Command;
+import frc.lib.command.Command.InterruptionBehavior;
+import frc.lib.command.Commands;
 import frc.lib.LoggedTunableNumber;
 import frc.robot.RobotState;
 import frc.robot.RobotState.ShooterState;
@@ -67,8 +67,8 @@ public class RobotCommands {
     m_driveCommands = new DriveCommands(drive, controls::getDriveLeft, controls::getDriveForward,
         controls::getDriveRotation, m_state);
 
-    SmartDashboard.putData("MissingShort", increaseHoodAngle());
-    SmartDashboard.putData("MissingLong", decreaseHoodAngle());
+    Dashboard.putData("MissingShort", increaseHoodAngle());
+    Dashboard.putData("MissingLong", decreaseHoodAngle());
 
   }
 
@@ -93,12 +93,6 @@ public class RobotCommands {
 		return m_hood.setAngleCommand(Degrees.zero());
 	}
 
-  /**
-   * Hood and flywheel targets for a normal shot. Fixed turret mode means manual shooting: the
-   * turret no longer tracks, so the distance-based shooting maps do not apply and every shot falls
-   * back to the fixed setpoint. Both branches require only the hood and flywheel, so the condition
-   * never pulls extra subsystems away from the driver.
-   */
   public Command hoodAndFlywheelForShot() {
     return Commands.either(
         hoodAndFlywheelSetpoint(),
@@ -197,7 +191,7 @@ public class RobotCommands {
   }
 
   public Command stowIntakeAndHaltTurretMovement() {
-    return Commands.parallel(idle(), m_turret.stop(), zeroTurretHood().andThen(stowHood()))
+    return Commands.parallel(idle(), m_turret.stop(), zeroTurretHood().then(stowHood()))
         .withTimeout(Seconds.of(0.5))
         .withInterruptBehavior(InterruptionBehavior.kCancelIncoming).withName("stowIntakeAndHaltTurretMovement");
   }
@@ -222,10 +216,6 @@ public class RobotCommands {
         .withName("feedFuel");
   }
 
-  /**
-   * Fires balls at a fixed flywheel speed, turret angle, and hood angle so shot spread can be
-   * characterized. Each setting is tunable under {@code /Tuning/ShotSpread/*}.
-   */
   public Command shotSpreadCharacterization() {
     return Commands.parallel(
         m_shooter.setSpeedCommand(() -> RPM.of(m_shotSpreadFlywheelRPM.get())),
@@ -234,7 +224,7 @@ public class RobotCommands {
         Commands.waitUntil(() -> m_shooter.isNearSetpointTrigger().getAsBoolean()
             && m_turret.isNearSetpointTrigger().getAsBoolean()
             && m_hood.isNearSetpointTrigger().getAsBoolean())
-            .andThen(feedFuel()))
+            .then(feedFuel()))
         .withName("shotSpreadCharacterization");
   }
 
@@ -287,7 +277,7 @@ public class RobotCommands {
 
   public Command zeroTurretHood() {
     return m_hood.setLowerSoftLimitEnabledCommand(false)
-        .andThen(m_hood.setVoltage(Volts.of(-3.5)).until(m_hood.getCurrentSpikeTrigger()).withTimeout(Seconds.of(4)))
+        .then(m_hood.setVoltage(Volts.of(-3.5)).untilDone(m_hood.getCurrentSpikeTrigger()).withTimeout(Seconds.of(4)))
         .finallyDo(() -> {
           m_hood.setLowerSoftLimitEnabled(true);
           m_hood.setEncoderPosition(Degrees.zero());
@@ -300,7 +290,7 @@ public class RobotCommands {
 
   public Command zeroIntake() {
     return m_intakePivot.setLowerSoftLimitEnabledCommand(false)
-        .andThen(m_intakePivot.setVoltage(Volts.of(-3.5)).until(m_intakePivot.getCurrentSpikeTrigger())
+        .then(m_intakePivot.setVoltage(Volts.of(-3.5)).untilDone(m_intakePivot.getCurrentSpikeTrigger())
             .withTimeout(Seconds.of(4)))
         .finallyDo(() -> {
           m_intakePivot.setLowerSoftLimitEnabled(true);

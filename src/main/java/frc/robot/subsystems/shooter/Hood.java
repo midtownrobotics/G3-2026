@@ -1,36 +1,36 @@
 package frc.robot.subsystems.shooter;
 
-import static edu.wpi.first.units.Units.Amps;
-import static edu.wpi.first.units.Units.Degrees;
+import static org.wpilib.units.Units.Amps;
+import static org.wpilib.units.Units.Degrees;
 
 import java.util.function.Supplier;
 
 import org.littletonrobotics.junction.Logger;
 
-import edu.wpi.first.math.filter.LinearFilter;
-import edu.wpi.first.units.measure.Angle;
-import edu.wpi.first.units.measure.Current;
-import edu.wpi.first.units.measure.Voltage;
-import edu.wpi.first.wpilibj.Alert;
-import edu.wpi.first.wpilibj.Alert.AlertType;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Commands;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
-import edu.wpi.first.wpilibj2.command.button.Trigger;
+import org.wpilib.math.filter.LinearFilter;
+import org.wpilib.units.measure.Angle;
+import org.wpilib.units.measure.Current;
+import org.wpilib.units.measure.Voltage;
+import org.wpilib.util.Alert;
+import org.wpilib.util.Alert.Level;
+import frc.lib.tuning.Dashboard;
+import frc.lib.command.Command;
+import frc.lib.command.Commands;
+import frc.lib.command.MechanismBase;
+import org.wpilib.command3.Trigger;
 import frc.lib.LoggedTunableNumber;
 import frc.lib.TunableGains;
 import frc.lib.Watchdawg;
 import frc.robot.LoopToggles;
 import frc.robot.LoopToggles.LoopToggle;
 
-public class Hood extends SubsystemBase {
+public class Hood extends MechanismBase {
   private final HoodIO m_io;
   private final HoodIOInputsAutoLogged m_inputs = new HoodIOInputsAutoLogged();
   private final Trigger m_currentSpikeTrigger;
   private final LinearFilter m_currentSpikeFilter;
-  private final Alert m_talonConnectionAlert = new Alert("Hood TalonFX motor is not connected", AlertType.kWarning);
-  private final Alert m_stallAlert = new Alert("Hood stalling", AlertType.kWarning);
+  private final Alert m_talonConnectionAlert = new Alert("Hood TalonFX motor is not connected", Level.MEDIUM);
+  private final Alert m_stallAlert = new Alert("Hood stalling", Level.MEDIUM);
   private final Watchdawg m_watchdog;
   private final LoopToggle m_loopEnabled = LoopToggles.create("Hood");
   private final Trigger m_isNearSetpointTrigger;
@@ -40,11 +40,6 @@ public class Hood extends SubsystemBase {
 
   private final TunableGains m_gains = new TunableGains("Hood", HoodIOTalonFX.kDefaultGains);
 
-  /**
-   * Latest polled values of the tuning numbers above. Polled from {@link #periodic()} like the
-   * gains, so the dashboard value is picked up every loop whether or not a tuning command happens to
-   * be running, and the value the tuning command uses is logged.
-   */
   private Angle m_tuningSetpoint = Degrees.zero();
   private Current m_tuningTorqueCurrent = Amps.zero();
 
@@ -53,8 +48,8 @@ public class Hood extends SubsystemBase {
     m_currentSpikeFilter = LinearFilter.movingAverage(5);
     m_currentSpikeTrigger = new Trigger(this::getIsCurrentSpiking);
     m_watchdog = new Watchdawg(getClass());
-    SmartDashboard.putData("TuningModes/Hood", tuningMode());
-    SmartDashboard.putData("TuningModes/HoodOpenLoopTorque", openLoopTorqueTuningMode());
+    Dashboard.putData("TuningModes/Hood", tuningMode());
+    Dashboard.putData("TuningModes/HoodOpenLoopTorque", openLoopTorqueTuningMode());
     m_isNearSetpointTrigger = new Trigger(() -> isNearSetpoint(Degrees.of(2)));
   }
 
@@ -152,16 +147,10 @@ public class Hood extends SubsystemBase {
     return runOnce(() -> m_io.stop());
   }
 
-  /** Drives to {@code /Tuning/Hood/SetpointAngleDegrees} so the closed loop can be tuned live. */
   public Command tuningMode() {
     return setAngleCommand(() -> m_tuningSetpoint).withName("hoodTuningMode");
   }
 
-  /**
-   * Commands raw torque current from {@code /Tuning/Hood/OpenLoopTorqueAmps}, bypassing the closed
-   * loop. Find the current that just holds the hood level to read off kG, then the extra current
-   * needed to start it moving for kS.
-   */
   public Command openLoopTorqueTuningMode() {
     return run(() -> m_io.setTorqueCurrent(m_tuningTorqueCurrent))
         .finallyDo(m_io::stop)
