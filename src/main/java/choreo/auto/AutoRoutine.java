@@ -2,19 +2,18 @@ package choreo.auto;
 
 import static org.wpilib.util.Alert.Level.MEDIUM;
 
-import java.util.function.BooleanSupplier;
-
-import org.wpilib.command3.Command;
-import org.wpilib.command3.Scheduler;
-import org.wpilib.command3.Trigger;
-import org.wpilib.driverstation.RobotState;
-import org.wpilib.event.EventLoop;
-import org.wpilib.system.Timer;
-
 import choreo.auto.AutoFactory.AllianceContext;
 import choreo.trajectory.Trajectory;
 import choreo.trajectory.TrajectorySample;
 import choreo.util.ChoreoAlert;
+import org.wpilib.driverstation.DriverStation;
+import org.wpilib.system.Timer;
+import org.wpilib.event.EventLoop;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.CommandScheduler;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.button.Trigger;
+import java.util.function.BooleanSupplier;
 
 public class AutoRoutine {
 
@@ -24,16 +23,18 @@ public class AutoRoutine {
 
   private final String name;
 
+  public String getName() { return name; }
+
   final AllianceContext allianceCtx;
 
   private boolean isActive = false;
 
-  private final Trigger isActiveTrigger = new Trigger(Scheduler.getDefault(), loop,
-      () -> isActive && RobotState.isEnabled());
+  private final Trigger isActiveTrigger =
+      new Trigger(loop, () -> isActive && org.wpilib.driverstation.RobotState.isEnabled());
 
   private boolean isIdle = true;
 
-  private final Trigger isIdleTrigger = new Trigger(Scheduler.getDefault(), loop, () -> isIdle);
+  private final Trigger isIdleTrigger = new Trigger(loop, () -> isIdle);
 
   boolean isKilled = false;
 
@@ -52,7 +53,7 @@ public class AutoRoutine {
   }
 
   public void poll() {
-    if (RobotState.isDisabled() || !allianceCtx.allianceKnownOrIgnored() || isKilled) {
+    if (org.wpilib.driverstation.RobotState.isDisabled() || !allianceCtx.allianceKnownOrIgnored() || isKilled) {
       isActive = false;
       return;
     }
@@ -67,7 +68,7 @@ public class AutoRoutine {
   }
 
   public Trigger observe(BooleanSupplier condition) {
-    return new Trigger(Scheduler.getDefault(), loop, condition);
+    return new Trigger(loop, condition);
   }
 
   int pollCount() {
@@ -89,7 +90,7 @@ public class AutoRoutine {
   }
 
   public void kill() {
-    Scheduler.getDefault().cancelAll();
+    CommandScheduler.getInstance().cancelAll();
     if (isKilled) {
       return;
     }
@@ -148,27 +149,17 @@ public class AutoRoutine {
     return cmd(() -> false);
   }
 
-  public String getName() {
-    return name;
-  }
-
   public Command cmd(BooleanSupplier finishCondition) {
-    return Command.noRequirements(
-        coroutine -> {
-          if (!allianceCtx.allianceKnownOrIgnored()) {
-            ChoreoAlert.alert("Alliance not known when starting routine", MEDIUM).set(true);
-            kill();
-            return;
-          }
-
-          while (!RobotState.isDisabled() && !finishCondition.getAsBoolean()) {
-            poll();
-            coroutine.yield();
-          }
-
-          reset();
-        })
-        .whenCanceled(this::reset)
-        .named(name);
+    return Commands.either(
+        Commands.run(this::poll)
+            .finallyDo(this::reset)
+            .until(() -> org.wpilib.driverstation.RobotState.isDisabled() || finishCondition.getAsBoolean())
+            .withName(name),
+        Commands.runOnce(
+            () -> {
+              ChoreoAlert.alert("Alliance not known when starting routine", MEDIUM).set(true);
+              kill();
+            }),
+        allianceCtx::allianceKnownOrIgnored);
   }
 }

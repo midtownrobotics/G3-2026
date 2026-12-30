@@ -19,12 +19,12 @@ import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.kinematics.ChassisVelocities;
 import org.wpilib.units.measure.Angle;
 import frc.lib.tuning.Dashboard;
-import frc.lib.command.Command;
-import frc.lib.command.Commands;
-import frc.lib.command.MechanismBase;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.SubsystemBase;
 import frc.lib.Watchdawg;
 
-public class VisionCalibration extends MechanismBase {
+public class VisionCalibration extends SubsystemBase {
 
   private static final double kMaxPairTimeSkewSeconds = 0.04;
 

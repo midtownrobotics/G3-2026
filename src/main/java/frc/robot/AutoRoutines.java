@@ -1,10 +1,9 @@
 package frc.robot;
+import java.util.Set;
 
 import static org.wpilib.units.Units.Inches;
 import static org.wpilib.units.Units.Meters;
 import static org.wpilib.units.Units.Seconds;
-
-import java.util.Set;
 
 import choreo.auto.AutoFactory;
 import choreo.auto.AutoRoutine;
@@ -12,8 +11,8 @@ import choreo.auto.AutoTrajectory;
 import org.wpilib.math.controller.PIDController;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
-import frc.lib.command.Command;
-import frc.lib.command.Commands;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
 import frc.lib.GeometryUtil;
 import frc.lib.LoggedTunableNumber;
 import frc.robot.commands.RobotCommands;
@@ -62,7 +61,7 @@ public class AutoRoutines {
     }
 
     public Command driveToPose(Pose2d target) {
-        return Commands.wrap(pathBuilder.build(new Path(new Path.Waypoint(target))));
+        return pathBuilder.build(new Path(new Path.Waypoint(target)));
     }
 
     public Command trenchSupport() {
@@ -81,7 +80,7 @@ public class AutoRoutines {
                     new Path.Waypoint(exit));
 
             return pathBuilder.build(path);
-        });
+        }, Set.of(m_drive));
     }
 
     public AutoRoutine MadtownLeft() {
@@ -158,7 +157,7 @@ public class AutoRoutines {
 
         routine.active().onTrue(
                 Commands.sequence(
-                        Commands.defer(() -> Commands.waitSeconds(m_hubSwipeDelaySeconds.get())),
+                        Commands.defer(() -> Commands.waitSeconds(m_hubSwipeDelaySeconds.get()), Set.of()),
                         HubSwipe.resetOdometry(),
                         HubSwipe.cmd()));
         return routine;
@@ -176,7 +175,7 @@ public class AutoRoutines {
 
         routine.active().onTrue(
                 Commands.sequence(
-                        Commands.defer(() -> Commands.waitSeconds(m_hubSwipeDelaySeconds.get())),
+                        Commands.defer(() -> Commands.waitSeconds(m_hubSwipeDelaySeconds.get()), Set.of()),
                         HubSwipe.resetOdometry(),
                         HubSwipe.cmd()));
         return routine;

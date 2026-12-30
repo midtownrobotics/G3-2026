@@ -5,9 +5,9 @@ import java.util.List;
 
 import org.wpilib.math.util.MathUtil;
 import frc.lib.IOProtectionXboxController.RumbleType;
-import frc.lib.command.Command;
-import frc.lib.command.Commands;
-import org.wpilib.command3.Trigger;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.button.Trigger;
 import frc.lib.IOProtectionXboxController;
 
 public class XboxControls implements Controls {

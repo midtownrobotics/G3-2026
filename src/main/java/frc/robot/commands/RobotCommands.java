@@ -8,9 +8,9 @@ import static org.wpilib.units.Units.Volts;
 import java.util.function.Supplier;
 
 import frc.lib.tuning.Dashboard;
-import frc.lib.command.Command;
-import frc.lib.command.Command.InterruptionBehavior;
-import frc.lib.command.Commands;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Command.InterruptionBehavior;
+import org.wpilib.command2.Commands;
 import frc.lib.LoggedTunableNumber;
 import frc.robot.RobotState;
 import frc.robot.RobotState.ShooterState;
@@ -78,7 +78,7 @@ public class RobotCommands {
             Commands.either(autoAimWithDrivetrainForTeleop(), driveCommand(),
                 m_state::isAutoAimAndFixedTurretModeEnabled),
             hoodAndFlywheelForShot(), runIntake())
-        .withInterruptBehavior(InterruptionBehavior.kCancelSelf).withName("snowBlow");
+        .withInterruptBehavior(InterruptionBehavior.CANCEL_SELF).withName("snowBlow");
   }
 
   public Command autoAimAndPrepareShootTeleop() {
@@ -162,13 +162,13 @@ public class RobotCommands {
   public Command runIntake() {
     return Commands.parallel(
         m_intakePivot.intake(),
-        m_intakeRoller.intake()).withInterruptBehavior(InterruptionBehavior.kCancelSelf).withName("runIntake");
+        m_intakeRoller.intake()).withInterruptBehavior(InterruptionBehavior.CANCEL_SELF).withName("runIntake");
   }
 
   public Command reverseIntake() {
     return Commands.parallel(
         m_intakePivot.intake(),
-        m_intakeRoller.reverseIntake()).withInterruptBehavior(InterruptionBehavior.kCancelSelf)
+        m_intakeRoller.reverseIntake()).withInterruptBehavior(InterruptionBehavior.CANCEL_SELF)
         .withName("reverseIntake");
   }
 
@@ -176,39 +176,39 @@ public class RobotCommands {
     return Commands.parallel(
         m_intakePivot.intake(),
         m_intakeRoller.stop())
-        .withInterruptBehavior(InterruptionBehavior.kCancelSelf).withName("intakeDownNoRollers");
+        .withInterruptBehavior(InterruptionBehavior.CANCEL_SELF).withName("intakeDownNoRollers");
   }
 
   public Command stowIntake() {
     return Commands.parallel(m_intakePivot.stow(), m_intakeRoller.stow())
-        .withInterruptBehavior(InterruptionBehavior.kCancelSelf).withName("stowIntake");
+        .withInterruptBehavior(InterruptionBehavior.CANCEL_SELF).withName("stowIntake");
   }
 
   public Command idle() {
     return Commands
         .parallel(m_shooter.stop(), m_feeder.stop(), stowIntake(), m_state.setShooterStateCommand(ShooterState.kIdle))
-        .withInterruptBehavior(InterruptionBehavior.kCancelSelf).withName("idle");
+        .withInterruptBehavior(InterruptionBehavior.CANCEL_SELF).withName("idle");
   }
 
   public Command stowIntakeAndHaltTurretMovement() {
-    return Commands.parallel(idle(), m_turret.stop(), zeroTurretHood().then(stowHood()))
+    return Commands.parallel(idle(), m_turret.stop(), zeroTurretHood().andThen(stowHood()))
         .withTimeout(Seconds.of(0.5))
-        .withInterruptBehavior(InterruptionBehavior.kCancelIncoming).withName("stowIntakeAndHaltTurretMovement");
+        .withInterruptBehavior(InterruptionBehavior.CANCEL_INCOMING).withName("stowIntakeAndHaltTurretMovement");
   }
 
   public Command haltTurretAndHoodMovement() {
-    return Commands.parallel(m_turret.stop(), stowHood()).withInterruptBehavior(InterruptionBehavior.kCancelSelf);
+    return Commands.parallel(m_turret.stop(), stowHood()).withInterruptBehavior(InterruptionBehavior.CANCEL_SELF);
   }
 
   public Command fill() {
     return Commands
         .parallel(m_shooter.stop(), m_turret.stop(), m_feeder.stop(), runIntake(), stowHood(), m_state.setShooterStateCommand(ShooterState.kIdle))
-        .withInterruptBehavior(InterruptionBehavior.kCancelSelf).withName("fill");
+        .withInterruptBehavior(InterruptionBehavior.CANCEL_SELF).withName("fill");
   }
 
   public Command prepareShoot() {
     return Commands.parallel(hoodAndFlywheelForShot(), shakeIntake())
-        .withInterruptBehavior(InterruptionBehavior.kCancelSelf).withName("prepareShoot");
+        .withInterruptBehavior(InterruptionBehavior.CANCEL_SELF).withName("prepareShoot");
   }
 
   public Command feedFuel() {
@@ -224,7 +224,7 @@ public class RobotCommands {
         Commands.waitUntil(() -> m_shooter.isNearSetpointTrigger().getAsBoolean()
             && m_turret.isNearSetpointTrigger().getAsBoolean()
             && m_hood.isNearSetpointTrigger().getAsBoolean())
-            .then(feedFuel()))
+            .andThen(feedFuel()))
         .withName("shotSpreadCharacterization");
   }
 
@@ -250,13 +250,13 @@ public class RobotCommands {
 
   public Command setPointShoot() {
     return hoodAndFlywheelSetpoint()
-        .withInterruptBehavior(InterruptionBehavior.kCancelSelf).withName("setPointShoot");
+        .withInterruptBehavior(InterruptionBehavior.CANCEL_SELF).withName("setPointShoot");
   }
 
   public Command fullFieldFeedShoot() {
     return Commands.parallel(
         m_shooter.setSpeedCommand(RPM.of(2600)), m_hood.setAngleCommand(Degrees.of(25)))
-        .withInterruptBehavior(InterruptionBehavior.kCancelSelf).withName("fullFieldFeedShoot");
+        .withInterruptBehavior(InterruptionBehavior.CANCEL_SELF).withName("fullFieldFeedShoot");
   }
 
   public Command turretTrackShootingParameters() {
@@ -277,7 +277,7 @@ public class RobotCommands {
 
   public Command zeroTurretHood() {
     return m_hood.setLowerSoftLimitEnabledCommand(false)
-        .then(m_hood.setVoltage(Volts.of(-3.5)).untilDone(m_hood.getCurrentSpikeTrigger()).withTimeout(Seconds.of(4)))
+        .andThen(m_hood.setVoltage(Volts.of(-3.5)).until(m_hood.getCurrentSpikeTrigger()).withTimeout(Seconds.of(4)))
         .finallyDo(() -> {
           m_hood.setLowerSoftLimitEnabled(true);
           m_hood.setEncoderPosition(Degrees.zero());
@@ -290,7 +290,7 @@ public class RobotCommands {
 
   public Command zeroIntake() {
     return m_intakePivot.setLowerSoftLimitEnabledCommand(false)
-        .then(m_intakePivot.setVoltage(Volts.of(-3.5)).untilDone(m_intakePivot.getCurrentSpikeTrigger())
+        .andThen(m_intakePivot.setVoltage(Volts.of(-3.5)).until(m_intakePivot.getCurrentSpikeTrigger())
             .withTimeout(Seconds.of(4)))
         .finallyDo(() -> {
           m_intakePivot.setLowerSoftLimitEnabled(true);

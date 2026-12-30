@@ -6,7 +6,7 @@ import java.util.HashMap;
 import java.util.Optional;
 import java.util.function.Supplier;
 
-import org.wpilib.command3.Command;
+import org.wpilib.command2.Command;
 import org.wpilib.driverstation.Alliance;
 import org.wpilib.driverstation.MatchState;
 import org.wpilib.driverstation.RobotState;
@@ -45,12 +45,11 @@ public class AutoChooser implements ComplexTunable {
   }
 
   private static Command none(String name) {
-    return Command.noRequirements(coroutine -> {
-    }).named(name);
+    return org.wpilib.command2.Commands.none().withName(name);
   }
 
   private static Command renamed(Command inner, String name) {
-    return Command.noRequirements(coroutine -> coroutine.await(inner)).named(name);
+    return inner.withName(name);
   }
 
   public String getDefaultName() {
@@ -106,8 +105,7 @@ public class AutoChooser implements ComplexTunable {
   }
 
   public Command selectedCommandScheduler() {
-    return Command.noRequirements(coroutine -> coroutine.await(selectedCommand()))
-        .named("Selected Auto Routine");
+    return org.wpilib.command2.Commands.deferredProxy(this::selectedCommand).withName("Selected Auto Routine");
   }
 
   public Command selectedCommand() {

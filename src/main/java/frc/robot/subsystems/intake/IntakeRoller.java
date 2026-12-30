@@ -8,13 +8,13 @@ import org.littletonrobotics.junction.Logger;
 
 import org.wpilib.util.Alert;
 import org.wpilib.util.Alert.Level;
-import frc.lib.command.Command;
-import frc.lib.command.MechanismBase;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.SubsystemBase;
 import frc.lib.Watchdawg;
 import frc.robot.LoopToggles;
 import frc.robot.LoopToggles.LoopToggle;
 
-public class IntakeRoller extends MechanismBase {
+public class IntakeRoller extends SubsystemBase {
   private final IntakeRollerIO m_io;
   private final IntakeRollerIOInputsAutoLogged m_inputs = new IntakeRollerIOInputsAutoLogged();
   private final Alert m_talonConnectionAlert = new Alert("IntakeRoller TalonFX motor is not connected",

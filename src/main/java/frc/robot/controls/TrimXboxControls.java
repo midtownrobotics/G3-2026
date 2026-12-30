@@ -1,7 +1,7 @@
 package frc.robot.controls;
 
 import org.wpilib.driverstation.DriverStation;
-import org.wpilib.command3.Trigger;
+import org.wpilib.command2.button.Trigger;
 import frc.lib.IOProtectionXboxController;
 
 public class TrimXboxControls implements TrimControls {

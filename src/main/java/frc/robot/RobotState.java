@@ -28,10 +28,10 @@ import org.wpilib.driverstation.Alliance;
 import org.wpilib.system.Timer;
 import org.wpilib.smartdashboard.Field2d;
 import frc.lib.tuning.Dashboard;
-import frc.lib.command.Command;
-import frc.lib.command.Commands;
-import frc.lib.command.RobotModeTriggers;
-import org.wpilib.command3.Trigger;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.button.RobotModeTriggers;
+import org.wpilib.command2.button.Trigger;
 import frc.lib.GeometryUtil;
 import frc.lib.Watchdawg;
 import frc.robot.ShootingParameters.ShootingParametersMode;
@@ -104,7 +104,7 @@ public class RobotState {
     m_shootingParameters = new ShootingParameters(this);
 
 		m_inAllianceZoneTrigger = new Trigger(this::inAllianceZone)
-      .debounce(org.wpilib.units.Units.Seconds.of(0.2), DebounceType.FALLING);
+      .debounce(0.2, DebounceType.FALLING);
 
 		m_isFeedingTrigger = m_turret.isNearSetpointTrigger()
 				.and(() -> m_shooter.isNearSetpoint(RPM.of(500)))
@@ -121,7 +121,7 @@ public class RobotState {
         .and(m_turret.isNearSetpointTrigger())
 				.and(() -> m_shootingParameters.getMode() == ShootingParametersMode.kShoot)
         .and(() -> m_shooter.getSetpointSpeed().gt(RPM.of(1200)))
-        .debounce(org.wpilib.units.Units.Seconds.of(0.1), DebounceType.FALLING);
+        .debounce(0.1, DebounceType.FALLING);
 
 				Dashboard.putData("Field", m_field2d);
   }

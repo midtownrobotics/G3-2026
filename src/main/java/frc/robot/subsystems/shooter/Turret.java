@@ -12,10 +12,10 @@ import org.wpilib.units.measure.Current;
 import org.wpilib.util.Alert;
 import org.wpilib.util.Alert.Level;
 import frc.lib.tuning.Dashboard;
-import frc.lib.command.Command;
-import frc.lib.command.Commands;
-import frc.lib.command.MechanismBase;
-import org.wpilib.command3.Trigger;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.SubsystemBase;
+import org.wpilib.command2.button.Trigger;
 import frc.lib.LoggedTunableNumber;
 import frc.lib.TunableGains;
 import frc.lib.TunableMotionProfile;
@@ -23,7 +23,7 @@ import frc.lib.Watchdawg;
 import frc.robot.LoopToggles;
 import frc.robot.LoopToggles.LoopToggle;
 
-public class Turret extends MechanismBase {
+public class Turret extends SubsystemBase {
   private final TurretIO m_io;
   private final TurretIOInputsAutoLogged m_inputs = new TurretIOInputsAutoLogged();
   private final Alert m_talonConnectionAlert = new Alert("Turret TalonFX motor is not connected", Level.MEDIUM);

@@ -1,6 +1,6 @@
 package frc.robot.controls;
 
-import org.wpilib.command3.Trigger;
+import org.wpilib.command2.button.Trigger;
 
 public interface TrimControls {
   public Trigger increaseFlywheelVelocity();

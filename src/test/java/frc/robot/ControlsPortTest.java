@@ -30,8 +30,8 @@ class ControlsPortTest {
     trim = new TrimXboxControls(1);
   }
 
-  private boolean read(org.wpilib.command3.Trigger trigger) {
-    org.wpilib.command3.Scheduler.getDefault().getDefaultEventLoop().poll();
+  private boolean read(org.wpilib.command2.button.Trigger trigger) {
+    org.wpilib.command2.CommandScheduler.getInstance().getDefaultButtonLoop().poll();
     return trigger.getAsBoolean();
   }
 

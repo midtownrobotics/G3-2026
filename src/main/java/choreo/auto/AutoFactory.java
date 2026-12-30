@@ -1,25 +1,6 @@
 package choreo.auto;
 
-import static org.wpilib.units.Units.Seconds;
 import static org.wpilib.util.ErrorMessages.requireNonNullParam;
-
-import java.util.HashMap;
-import java.util.List;
-import java.util.Optional;
-import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
-import java.util.function.Function;
-import java.util.function.Supplier;
-
-import org.wpilib.command3.Command;
-import org.wpilib.command3.Mechanism;
-import org.wpilib.command3.Scheduler;
-import org.wpilib.command3.Trigger;
-import org.wpilib.driverstation.Alliance;
-import org.wpilib.driverstation.MatchState;
-import org.wpilib.framework.RobotBase;
-import org.wpilib.hardware.hal.HAL;
-import org.wpilib.math.geometry.Pose2d;
 
 import choreo.Choreo.TrajectoryCache;
 import choreo.Choreo.TrajectoryLogger;
@@ -27,6 +8,23 @@ import choreo.trajectory.SwerveSample;
 import choreo.trajectory.Trajectory;
 import choreo.trajectory.TrajectorySample;
 import choreo.util.ChoreoAllianceFlipUtil;
+
+import org.wpilib.hardware.hal.HAL;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.driverstation.DriverStation;
+import org.wpilib.driverstation.Alliance;
+import org.wpilib.framework.RobotBase;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.Subsystem;
+import org.wpilib.command2.button.Trigger;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 public class AutoFactory {
   static record AllianceContext(
@@ -57,8 +55,7 @@ public class AutoFactory {
   static class AutoBindings {
     private HashMap<String, Command> bindings = new HashMap<>();
 
-    public AutoBindings() {
-    }
+    public AutoBindings() {}
 
     public AutoBindings bind(String name, Command cmd) {
       bindings.put(name, cmd);
@@ -75,7 +72,7 @@ public class AutoFactory {
   private final Consumer<Pose2d> resetOdometry;
   private final Consumer<? extends TrajectorySample<?>> controller;
   private final AllianceContext allianceCtx;
-  private final Mechanism driveSubsystem;
+  private final Subsystem driveSubsystem;
   private final AutoBindings bindings = new AutoBindings();
   private final TrajectoryLogger<? extends TrajectorySample<?>> trajectoryLogger;
   private final AutoRoutine voidRoutine;
@@ -85,7 +82,7 @@ public class AutoFactory {
       Consumer<Pose2d> resetOdometry,
       Consumer<SampleType> controller,
       boolean useAllianceFlipping,
-      Mechanism driveSubsystem,
+      Subsystem driveSubsystem,
       TrajectoryLogger<SampleType> trajectoryLogger) {
     requireNonNullParam(poseSupplier, "poseSupplier", "AutoFactory");
     requireNonNullParam(resetOdometry, "resetOdometry", "AutoFactory");
@@ -97,35 +94,33 @@ public class AutoFactory {
     this.resetOdometry = resetOdometry;
     this.controller = controller;
     this.driveSubsystem = driveSubsystem;
-    this.allianceCtx = new AllianceContext(useAllianceFlipping, MatchState::getAlliance);
+    this.allianceCtx = new AllianceContext(useAllianceFlipping, org.wpilib.driverstation.MatchState::getAlliance);
     this.trajectoryLogger = trajectoryLogger;
     HAL.reportUsage("ChoreoTrigger", 1, "AutoFactory");
 
-    voidRoutine = new AutoRoutine(this, "VOID-ROUTINE", allianceCtx) {
-      @Override
-      public Command cmd() {
-        return Command.noRequirements(coroutine -> {
-        }).named("VoidAutoRoutine");
-      }
+    voidRoutine =
+        new AutoRoutine(this, "VOID-ROUTINE", allianceCtx) {
+          @Override
+          public Command cmd() {
+            return Commands.none().withName("VoidAutoRoutine");
+          }
 
-      @Override
-      public Command cmd(BooleanSupplier _finishCondition) {
-        return cmd();
-      }
+          @Override
+          public Command cmd(BooleanSupplier _finishCondition) {
+            return cmd();
+          }
 
-      @Override
-      public void poll() {
-      }
+          @Override
+          public void poll() {}
 
-      @Override
-      public void reset() {
-      }
+          @Override
+          public void reset() {}
 
-      @Override
-      public Trigger active() {
-        return new Trigger(Scheduler.getDefault(), this.loop(), () -> true);
-      }
-    };
+          @Override
+          public Trigger active() {
+            return new Trigger(this.loop(), () -> true);
+          }
+        };
   }
 
   public <ST extends TrajectorySample<ST>> AutoFactory(
@@ -133,15 +128,14 @@ public class AutoFactory {
       Consumer<Pose2d> resetOdometry,
       Consumer<ST> controller,
       boolean useAllianceFlipping,
-      Mechanism driveSubsystem) {
+      Subsystem driveSubsystem) {
     this(
         poseSupplier,
         resetOdometry,
         controller,
         useAllianceFlipping,
         driveSubsystem,
-        (sample, isStart) -> {
-        });
+        (sample, isStart) -> {});
   }
 
   public AutoRoutine newRoutine(String name) {
@@ -154,7 +148,8 @@ public class AutoFactory {
   }
 
   AutoTrajectory trajectory(String trajectoryName, AutoRoutine routine, boolean useBindings) {
-    Optional<? extends Trajectory<?>> optTrajectory = trajectoryCache.loadTrajectory(trajectoryName);
+    Optional<? extends Trajectory<?>> optTrajectory =
+        trajectoryCache.loadTrajectory(trajectoryName);
     Trajectory<?> trajectory;
     if (optTrajectory.isPresent()) {
       trajectory = optTrajectory.get();
@@ -166,7 +161,8 @@ public class AutoFactory {
 
   AutoTrajectory trajectory(
       String trajectoryName, final int splitIndex, AutoRoutine routine, boolean useBindings) {
-    Optional<? extends Trajectory<?>> optTrajectory = trajectoryCache.loadTrajectory(trajectoryName, splitIndex);
+    Optional<? extends Trajectory<?>> optTrajectory =
+        trajectoryCache.loadTrajectory(trajectoryName, splitIndex);
     Trajectory<?> trajectory;
     if (optTrajectory.isPresent()) {
       trajectory = optTrajectory.get();
@@ -206,9 +202,7 @@ public class AutoFactory {
   public Command warmupCmd() {
     var autoTraj = trajectory("", voidRoutine, false);
     autoTraj.suppressWarnings();
-    Command warmup = autoTraj.cmd().withTimeout(Seconds.of(0.5));
-    return Command.noRequirements(coroutine -> coroutine.await(warmup))
-        .named("Choreo Warmup Command");
+    return autoTraj.cmd().ignoringDisable(true).withTimeout(0.5).withName("Choreo Warmup Command");
   }
 
   public Command trajectoryCmd(String trajectoryName) {
@@ -248,18 +242,16 @@ public class AutoFactory {
   }
 
   public Command resetOdometry(Supplier<Optional<Pose2d>> pose) {
-    return driveSubsystem
-        .run(coroutine -> pose.get().ifPresent(resetOdometry))
-        .named("ResetOdometry");
+    return driveSubsystem.runOnce(() -> pose.get().ifPresent(resetOdometry));
   }
 
   public Command resetOdometry(Optional<Pose2d> pose, boolean doFlipForAlliance) {
     if (pose.isEmpty()) {
-
-      return driveSubsystem.run(coroutine -> {
-      }).named("ResetOdometry");
+      return driveSubsystem.runOnce(
+          () -> {});
     }
-    Supplier<Optional<Pose2d>> supplier = doFlipForAlliance ? allianceCtx.getFlippedPose(pose) : (() -> pose);
+    Supplier<Optional<Pose2d>> supplier =
+        doFlipForAlliance ? allianceCtx.getFlippedPose(pose) : (() -> pose);
     return resetOdometry(supplier);
   }
 

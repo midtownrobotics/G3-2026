@@ -16,10 +16,10 @@ import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.interpolation.TimeInterpolatableBuffer;
 import org.wpilib.system.Timer;
 import frc.lib.tuning.Dashboard;
-import frc.lib.command.Command;
-import frc.lib.command.Commands;
-import frc.lib.command.MechanismBase;
-import org.wpilib.command3.Trigger;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.SubsystemBase;
+import org.wpilib.command2.button.Trigger;
 import frc.lib.Watchdawg;
 import frc.robot.LoopToggles;
 import frc.robot.LoopToggles.LoopToggle;
@@ -27,7 +27,7 @@ import frc.robot.Robot;
 import frc.robot.constants.FieldConstants;
 import frc.robot.sensors.Camera.PoseObservation;
 
-public class Vision extends MechanismBase {
+public class Vision extends SubsystemBase {
   private static final double kMaxDistanceFromFusedPose = 4.0;
   private static final double kVisionTimeoutSeconds = 1.0;
 

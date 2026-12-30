@@ -31,9 +31,9 @@ import org.wpilib.math.numbers.N3;
 import org.wpilib.util.Alert;
 import org.wpilib.util.Alert.Level;
 import org.wpilib.driverstation.DriverStation;
-import frc.lib.command.Command;
-import frc.lib.command.MechanismBase;
-import org.wpilib.command3.sysid.SysIdRoutine;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.SubsystemBase;
+import org.wpilib.command2.sysid.SysIdRoutine;
 import frc.lib.Watchdawg;
 import frc.robot.LoopToggles;
 import frc.robot.LoopToggles.LoopToggle;
@@ -42,7 +42,7 @@ import frc.robot.util.PoseEstimator;
 import frc.robot.util.PoseEstimator.OdometryObservation;
 import frc.robot.util.PoseEstimator.VisionObservation;
 
-public class Drive extends MechanismBase {
+public class Drive extends SubsystemBase {
 
   static final double ODOMETRY_FREQUENCY = TunerConstants.kCANBus.isNetworkFD() ? 250.0 : 100.0;
   public static final double DRIVE_BASE_RADIUS = Math.max(
@@ -101,20 +101,20 @@ public class Drive extends MechanismBase {
 
     sysId = new SysIdRoutine(
         new SysIdRoutine.Config(
-            SysIdRoutine.Config.DEFAULT_RAMP_RATE,
-            SysIdRoutine.Config.DEFAULT_STEP_VOLTAGE,
-            SysIdRoutine.Config.DEFAULT_TIMEOUT,
+            null,
+            null,
+            null,
             (state) -> SignalLogger.writeString("Drive/Translation/SysIdState", state.toString())),
-        new SysIdRoutine.SysIdMechanism(
+        new SysIdRoutine.Mechanism(
             (voltage) -> runCharacterization(voltage.in(Volts)), null, this));
 
     sysIdRotation = new SysIdRoutine(
         new SysIdRoutine.Config(
-            SysIdRoutine.Config.DEFAULT_RAMP_RATE,
+            null,
             Volts.of(6),
-            SysIdRoutine.Config.DEFAULT_TIMEOUT,
+            null,
             (state) -> SignalLogger.writeString("Drive/Rotation/SysIdState", state.toString())),
-        new SysIdRoutine.SysIdMechanism(
+        new SysIdRoutine.Mechanism(
             (voltage) -> runCharacterizationRotation(voltage.in(Volts)), null, this));
   }
 
@@ -264,21 +264,21 @@ public class Drive extends MechanismBase {
   public Command sysIdQuasistatic(SysIdRoutine.Direction direction) {
     return run(() -> runCharacterization(0.0))
         .withTimeout(1.0)
-        .then(sysId.quasistatic(direction));
+        .andThen(sysId.quasistatic(direction));
   }
 
   public Command sysIdDynamic(SysIdRoutine.Direction direction) {
-    return run(() -> runCharacterization(0.0)).withTimeout(1.0).then(sysId.dynamic(direction));
+    return run(() -> runCharacterization(0.0)).withTimeout(1.0).andThen(sysId.dynamic(direction));
   }
 
   public Command sysIdQuasistaticRotation(SysIdRoutine.Direction direction) {
     return run(() -> runCharacterizationRotation(0.0))
         .withTimeout(1.0)
-        .then(sysIdRotation.quasistatic(direction));
+        .andThen(sysIdRotation.quasistatic(direction));
   }
 
   public Command sysIdDynamicRotation(SysIdRoutine.Direction direction) {
-    return run(() -> runCharacterizationRotation(0.0)).withTimeout(1.0).then(sysIdRotation.dynamic(direction));
+    return run(() -> runCharacterizationRotation(0.0)).withTimeout(1.0).andThen(sysIdRotation.dynamic(direction));
   }
 
   @AutoLogOutput(key = "SwerveStates/Measured")

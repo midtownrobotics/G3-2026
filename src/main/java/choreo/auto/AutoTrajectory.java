@@ -1,23 +1,7 @@
 package choreo.auto;
 
 import static choreo.util.ChoreoAlert.allianceNotReady;
-
-import java.util.Optional;
-import java.util.OptionalInt;
-import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
-
-import org.wpilib.command3.Command;
-import org.wpilib.command3.Mechanism;
-import org.wpilib.command3.Scheduler;
-import org.wpilib.command3.Trigger;
-import org.wpilib.math.geometry.Pose2d;
-import org.wpilib.math.geometry.Rotation2d;
-import org.wpilib.math.geometry.Translation2d;
-import org.wpilib.math.kinematics.ChassisVelocities;
-import org.wpilib.system.Timer;
-import org.wpilib.util.Alert.Level;
+import static org.wpilib.util.Alert.Level.HIGH;
 
 import choreo.Choreo.TrajectoryLogger;
 import choreo.auto.AutoFactory.AllianceContext;
@@ -29,34 +13,52 @@ import choreo.trajectory.TrajectorySample;
 import choreo.util.ChoreoAlert;
 import choreo.util.ChoreoAlert.MultiAlert;
 import choreo.util.ChoreoAllianceFlipUtil;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.system.Timer;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.FunctionalCommand;
+import org.wpilib.command2.ScheduleCommand;
+import org.wpilib.command2.Subsystem;
+import org.wpilib.command2.button.Trigger;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 public class AutoTrajectory {
 
-  private static final MultiAlert triggerTimeNegative = ChoreoAlert
-      .multiAlert(causes -> "Trigger time cannot be negative for " + causes, Level.HIGH);
-  private static final MultiAlert triggerTimeAboveMax = ChoreoAlert.multiAlert(
-      causes -> "Trigger time cannot be greater than total trajectory time for " + causes + ".",
-      Level.HIGH);
-  private static final MultiAlert eventNotFound = ChoreoAlert
-      .multiAlert(causes -> "Event Markers " + causes + " not found.", Level.HIGH);
-  private static final MultiAlert noSamples = ChoreoAlert
-      .multiAlert(causes -> "Trajectories " + causes + " have no samples.", Level.HIGH);
-  private static final MultiAlert noInitialPose = ChoreoAlert.multiAlert(
-      causes -> "Unable to get initial pose for trajectories " + causes + ".", Level.HIGH);
+  private static final MultiAlert triggerTimeNegative =
+      ChoreoAlert.multiAlert(causes -> "Trigger time cannot be negative for " + causes, HIGH);
+  private static final MultiAlert triggerTimeAboveMax =
+      ChoreoAlert.multiAlert(
+          causes -> "Trigger time cannot be greater than total trajectory time for " + causes + ".",
+          HIGH);
+  private static final MultiAlert eventNotFound =
+      ChoreoAlert.multiAlert(causes -> "Event Markers " + causes + " not found.", HIGH);
+  private static final MultiAlert noSamples =
+      ChoreoAlert.multiAlert(causes -> "Trajectories " + causes + " have no samples.", HIGH);
+  private static final MultiAlert noInitialPose =
+      ChoreoAlert.multiAlert(
+          causes -> "Unable to get initial pose for trajectories " + causes + ".", HIGH);
 
-  final String name;
-  final Trajectory<? extends TrajectorySample<?>> trajectory;
-  final TrajectoryLogger<? extends TrajectorySample<?>> trajectoryLogger;
-  final Supplier<Pose2d> poseSupplier;
-  final Consumer<Pose2d> resetOdometry;
-  final Consumer<? extends TrajectorySample<?>> controller;
-  final AllianceContext allianceCtx;
-  final Mechanism driveSubsystem;
-  final AutoRoutine routine;
-  final AutoBindings bindings;
-
+  private final String name;
+  private final Trajectory<? extends TrajectorySample<?>> trajectory;
+  private final TrajectoryLogger<? extends TrajectorySample<?>> trajectoryLogger;
+  private final Supplier<Pose2d> poseSupplier;
+  private final Consumer<Pose2d> resetOdometry;
+  private final Consumer<? extends TrajectorySample<?>> controller;
+  private final AllianceContext allianceCtx;
   private final Timer activeTimer = new Timer();
   private final Timer inactiveTimer = new Timer();
+  private final Subsystem driveSubsystem;
+  private final AutoRoutine routine;
+  private final AutoBindings bindings;
+
+  private final Trigger offTrigger;
 
   private boolean isActive = false;
 
@@ -72,7 +74,7 @@ public class AutoTrajectory {
       Consumer<SampleType> controller,
       AllianceContext allianceCtx,
       TrajectoryLogger<SampleType> trajectoryLogger,
-      Mechanism driveSubsystem,
+      Subsystem driveSubsystem,
       AutoRoutine routine,
       AutoBindings bindings) {
     this.name = name;
@@ -83,6 +85,7 @@ public class AutoTrajectory {
     this.allianceCtx = allianceCtx;
     this.driveSubsystem = driveSubsystem;
     this.routine = routine;
+    this.offTrigger = new Trigger(routine.loop(), () -> false);
     this.trajectoryLogger = trajectoryLogger;
     this.bindings = bindings;
 
@@ -97,12 +100,15 @@ public class AutoTrajectory {
     }
     var sample = sampleOpt.get();
     if (sample instanceof SwerveSample) {
-      TrajectoryLogger<SwerveSample> swerveLogger = (TrajectoryLogger<SwerveSample>) trajectoryLogger;
+      TrajectoryLogger<SwerveSample> swerveLogger =
+          (TrajectoryLogger<SwerveSample>) trajectoryLogger;
       Trajectory<SwerveSample> swerveTrajectory = (Trajectory<SwerveSample>) trajectory;
       swerveLogger.accept(swerveTrajectory, starting);
     } else if (sample instanceof DifferentialSample) {
-      TrajectoryLogger<DifferentialSample> differentialLogger = (TrajectoryLogger<DifferentialSample>) trajectoryLogger;
-      Trajectory<DifferentialSample> differentialTrajectory = (Trajectory<DifferentialSample>) trajectory;
+      TrajectoryLogger<DifferentialSample> differentialLogger =
+          (TrajectoryLogger<DifferentialSample>) trajectoryLogger;
+      Trajectory<DifferentialSample> differentialTrajectory =
+          (Trajectory<DifferentialSample>) trajectory;
       differentialLogger.accept(differentialTrajectory, starting);
     }
     ;
@@ -115,6 +121,7 @@ public class AutoTrajectory {
     isActive = true;
     isCompleted = false;
     logTrajectory(true);
+    routine.updateIdle(false);
   }
 
   @SuppressWarnings("unchecked")
@@ -160,6 +167,7 @@ public class AutoTrajectory {
     }
 
     logTrajectory(false);
+    routine.updateIdle(true);
   }
 
   private boolean cmdIsFinished() {
@@ -173,48 +181,41 @@ public class AutoTrajectory {
   }
 
   public Command cmd() {
-    if (trajectory.samples().isEmpty() && warnUser) {
-      return driveSubsystem.run(coroutine -> noSamples.addCause(name)).named("Trajectory_" + name);
-    }
-    return driveSubsystem
-        .run(
-            coroutine -> {
-              cmdInitialize();
 
-              while (true) {
-                cmdExecute();
-                if (cmdIsFinished()) {
-                  break;
-                }
-                coroutine.yield();
-              }
-              cmdEnd(false);
-            })
-        .whenCanceled(() -> cmdEnd(true))
-        .named("Trajectory_" + name);
+    if (trajectory.samples().isEmpty() && warnUser) {
+      return driveSubsystem.runOnce(() -> noSamples.addCause(name)).withName("Trajectory_" + name);
+    }
+    return new FunctionalCommand(
+            this::cmdInitialize,
+            this::cmdExecute,
+            this::cmdEnd,
+            this::cmdIsFinished,
+            driveSubsystem)
+        .withName("Trajectory_" + name);
   }
 
   public Command spawnCmd() {
-    return Command.noRequirements(coroutine -> coroutine.fork(cmd()))
-        .named("Trajectory_" + name + "_Spawner");
+    return new ScheduleCommand(cmd()).withName("Trajectory_" + name + "_Spawner");
   }
 
   public Command resetOdometry() {
-    return driveSubsystem
-        .run(
-            coroutine -> getInitialPose()
-                .ifPresentOrElse(
-                    resetOdometry,
+    return Commands.either(
+            Commands.runOnce(() -> resetOdometry.accept(getInitialPose().get()), driveSubsystem),
+            Commands.runOnce(
                     () -> {
                       if (warnUser) {
                         noInitialPose.addCause(name);
                       }
-                    }))
-        .named("Trajectory_ResetOdometry_" + name);
+                      routine.kill();
+                    })
+                .andThen(driveSubsystem.run(() -> {})),
+            () -> getInitialPose().isPresent())
+        .withName("Trajectory_ResetOdometry_" + name);
   }
 
   @SuppressWarnings("unchecked")
-  public <SampleType extends TrajectorySample<SampleType>> Trajectory<SampleType> getRawTrajectory() {
+  public <SampleType extends TrajectorySample<SampleType>>
+      Trajectory<SampleType> getRawTrajectory() {
     return (Trajectory<SampleType>) trajectory;
   }
 
@@ -279,54 +280,56 @@ public class AutoTrajectory {
     return trajectory.getFinalPose(allianceCtx.doFlip());
   }
 
-  public Optional<ChassisVelocities> getInitialChassisVelocities() {
-    if (!allianceCtx.allianceKnownOrIgnored()) {
-      allianceNotReady.set(true);
-      return Optional.empty();
-    }
-    return trajectory.getInitialSample(allianceCtx.doFlip())
-        .map(TrajectorySample::getChassisVelocities);
-  }
-
-  public Optional<ChassisVelocities> getFinalChassisVelocities() {
-    if (!allianceCtx.allianceKnownOrIgnored()) {
-      allianceNotReady.set(true);
-      return Optional.empty();
-    }
-    return trajectory.getFinalSample(allianceCtx.doFlip())
-        .map(TrajectorySample::getChassisVelocities);
-  }
-
-  public Optional<Pose2d> getUnflippedInitialPose() {
-    return trajectory.getInitialPose(false);
-  }
-
-  public Optional<Pose2d> getUnflippedFinalPose() {
-    return trajectory.getFinalPose(false);
-  }
-
-  public Optional<ChassisVelocities> getUnflippedInitialChassisVelocities() {
-    return trajectory.getInitialSample(false).map(TrajectorySample::getChassisVelocities);
-  }
-
-  public Optional<ChassisVelocities> getUnflippedFinalChassisVelocities() {
-    return trajectory.getFinalSample(false).map(TrajectorySample::getChassisVelocities);
-  }
-
   public Trigger active() {
-    return routine.active().and(new Trigger(Scheduler.getDefault(), routine.loop(), () -> this.isActive));
+    return new Trigger(routine.loop(), () -> this.isActive && routine.active().getAsBoolean());
   }
 
   public Trigger inactive() {
     return active().negate();
   }
 
-  private Trigger enterExitTrigger(Trigger enter, Trigger exit) {
+  private Trigger timeTrigger(double targetTime, Timer timer) {
+
     return new Trigger(
-        Scheduler.getDefault(),
         routine.loop(),
         new BooleanSupplier() {
-          private boolean output = false;
+          double lastTimestamp = -1.0;
+          OptionalInt pollTarget = OptionalInt.empty();
+
+          public boolean getAsBoolean() {
+            if (!timer.isRunning()) {
+              lastTimestamp = -1.0;
+              pollTarget = OptionalInt.empty();
+              return false;
+            }
+            double nowTimestamp = timer.get();
+            try {
+              boolean timeAligns = lastTimestamp < targetTime && nowTimestamp >= targetTime;
+              if (pollTarget.isEmpty() && timeAligns) {
+
+                pollTarget = OptionalInt.of(routine.pollCount());
+                return true;
+              } else if (pollTarget.isPresent() && routine.pollCount() == pollTarget.getAsInt()) {
+
+                return true;
+              } else if (pollTarget.isPresent()) {
+
+                pollTarget = OptionalInt.empty();
+                return false;
+              }
+              return false;
+            } finally {
+              lastTimestamp = nowTimestamp;
+            }
+          }
+        });
+  }
+
+  private Trigger enterExitTrigger(Trigger enter, Trigger exit) {
+    return new Trigger(
+        routine.loop(),
+        new BooleanSupplier() {
+          boolean output = false;
 
           @Override
           public boolean getAsBoolean() {
@@ -341,13 +344,12 @@ public class AutoTrajectory {
         });
   }
 
-  public Trigger done() {
-    return doneDelayed(0);
+  public Trigger doneDelayed(double seconds) {
+    return timeTrigger(seconds, inactiveTimer).and(new Trigger(routine.loop(), () -> isCompleted));
   }
 
-  public Trigger doneDelayed(double seconds) {
-    return timeTrigger(seconds, inactiveTimer)
-        .and(new Trigger(Scheduler.getDefault(), routine.loop(), () -> isCompleted));
+  public Trigger done() {
+    return doneDelayed(0);
   }
 
   public Trigger doneFor(double seconds) {
@@ -362,56 +364,20 @@ public class AutoTrajectory {
     done().onTrue(otherTrajectory.cmd());
   }
 
-  private Trigger timeTrigger(double targetTime, Timer timer) {
-
-    return new Trigger(
-        Scheduler.getDefault(),
-        routine.loop(),
-        new BooleanSupplier() {
-          double lastTimestamp = -1.0;
-          OptionalInt pollTarget = OptionalInt.empty();
-
-          @Override
-          public boolean getAsBoolean() {
-            if (!timer.isRunning()) {
-              lastTimestamp = -1.0;
-              pollTarget = OptionalInt.empty();
-              return false;
-            }
-            double nowTimestamp = timer.get();
-            try {
-              boolean timeAligns = lastTimestamp < targetTime && nowTimestamp >= targetTime;
-              if (pollTarget.isEmpty() && timeAligns) {
-                pollTarget = OptionalInt.of(routine.pollCount());
-                return true;
-              } else if (pollTarget.isPresent() && routine.pollCount() == pollTarget.getAsInt()) {
-                return true;
-              } else if (pollTarget.isPresent()) {
-                pollTarget = OptionalInt.empty();
-                return false;
-              }
-              return false;
-            } finally {
-              lastTimestamp = nowTimestamp;
-            }
-          }
-        });
-  }
-
   public Trigger atTime(double timeSinceStart) {
 
     if (timeSinceStart < 0) {
       if (warnUser) {
         triggerTimeNegative.addCause(name);
       }
-      return new Trigger(Scheduler.getDefault(), routine.loop(), () -> false);
+      return offTrigger;
     }
 
     if (timeSinceStart > trajectory.getTotalTime()) {
       if (warnUser) {
         triggerTimeAboveMax.addCause(name);
       }
-      return new Trigger(Scheduler.getDefault(), routine.loop(), () -> false);
+      return offTrigger;
     }
 
     return timeTrigger(timeSinceStart, activeTimer);
@@ -423,7 +389,7 @@ public class AutoTrajectory {
 
   public Trigger atTime(String eventName) {
     boolean foundEvent = false;
-    Trigger trig = new Trigger(Scheduler.getDefault(), routine.loop(), () -> false);
+    Trigger trig = offTrigger;
 
     for (var event : trajectory.getEvents(eventName)) {
 
@@ -450,39 +416,46 @@ public class AutoTrajectory {
   public Trigger atPose(Pose2d pose, double toleranceMeters, double toleranceRadians) {
     Pose2d flippedPose = ChoreoAllianceFlipUtil.flip(pose);
     return new Trigger(
-        () -> {
-          if (allianceCtx.allianceKnownOrIgnored()) {
-            final Pose2d currentPose = poseSupplier.get();
-            if (allianceCtx.doFlip()) {
-              boolean transValid = currentPose.getTranslation()
-                  .getDistance(flippedPose.getTranslation()) < toleranceMeters;
-              boolean rotValid = withinTolerance(
-                  currentPose.getRotation(), flippedPose.getRotation(), toleranceRadians);
-              return transValid && rotValid;
-            } else {
-              boolean transValid = currentPose.getTranslation().getDistance(pose.getTranslation()) < toleranceMeters;
-              boolean rotValid = withinTolerance(
-                  currentPose.getRotation(), pose.getRotation(), toleranceRadians);
-              return transValid && rotValid;
-            }
-          } else {
-            allianceNotReady.set(true);
-            return false;
-          }
-        })
+            routine.loop(),
+            () -> {
+              if (allianceCtx.allianceKnownOrIgnored()) {
+                final Pose2d currentPose = poseSupplier.get();
+                if (allianceCtx.doFlip()) {
+                  boolean transValid =
+                      currentPose.getTranslation().getDistance(flippedPose.getTranslation())
+                          < toleranceMeters;
+                  boolean rotValid =
+                      withinTolerance(
+                          currentPose.getRotation(), flippedPose.getRotation(), toleranceRadians);
+                  return transValid && rotValid;
+                } else {
+                  boolean transValid =
+                      currentPose.getTranslation().getDistance(pose.getTranslation())
+                          < toleranceMeters;
+                  boolean rotValid =
+                      withinTolerance(
+                          currentPose.getRotation(), pose.getRotation(), toleranceRadians);
+                  return transValid && rotValid;
+                }
+              } else {
+                allianceNotReady.set(true);
+                return false;
+              }
+            })
         .and(active());
   }
 
   public Trigger atPose(String eventName, double toleranceMeters, double toleranceRadians) {
     boolean foundEvent = false;
-    Trigger trig = new Trigger(() -> false);
+    Trigger trig = offTrigger;
 
     for (var event : trajectory.getEvents(eventName)) {
 
-      Optional<Pose2d> poseOpt = trajectory
+      Optional<Pose2d> poseOpt =
+          trajectory
 
-          .sampleAt(event.timestamp, false)
-          .map(TrajectorySample::getPose);
+              .sampleAt(event.timestamp, false)
+              .map(TrajectorySample::getPose);
       if (poseOpt.isPresent()) {
         trig = trig.or(atPose(poseOpt.get(), toleranceMeters, toleranceRadians));
         foundEvent = true;
@@ -499,33 +472,35 @@ public class AutoTrajectory {
   public Trigger atTranslation(Translation2d translation, double toleranceMeters) {
     Translation2d flippedTranslation = ChoreoAllianceFlipUtil.flip(translation);
     return new Trigger(
-        () -> {
-          if (allianceCtx.allianceKnownOrIgnored()) {
-            final Translation2d currentTrans = poseSupplier.get().getTranslation();
-            if (allianceCtx.doFlip()) {
-              return currentTrans.getDistance(flippedTranslation) < toleranceMeters;
-            } else {
-              return currentTrans.getDistance(translation) < toleranceMeters;
-            }
-          } else {
-            allianceNotReady.set(true);
-            return false;
-          }
-        })
+            routine.loop(),
+            () -> {
+              if (allianceCtx.allianceKnownOrIgnored()) {
+                final Translation2d currentTrans = poseSupplier.get().getTranslation();
+                if (allianceCtx.doFlip()) {
+                  return currentTrans.getDistance(flippedTranslation) < toleranceMeters;
+                } else {
+                  return currentTrans.getDistance(translation) < toleranceMeters;
+                }
+              } else {
+                allianceNotReady.set(true);
+                return false;
+              }
+            })
         .and(active());
   }
 
   public Trigger atTranslation(String eventName, double toleranceMeters) {
     boolean foundEvent = false;
-    Trigger trig = new Trigger(() -> false);
+    Trigger trig = offTrigger;
 
     for (var event : trajectory.getEvents(eventName)) {
 
-      Optional<Translation2d> translationOpt = trajectory
+      Optional<Translation2d> translationOpt =
+          trajectory
 
-          .sampleAt(event.timestamp, false)
-          .map(TrajectorySample::getPose)
-          .map(Pose2d::getTranslation);
+              .sampleAt(event.timestamp, false)
+              .map(TrajectorySample::getPose)
+              .map(Pose2d::getTranslation);
       if (translationOpt.isPresent()) {
         trig = trig.or(atTranslation(translationOpt.get(), toleranceMeters));
         foundEvent = true;
@@ -540,10 +515,11 @@ public class AutoTrajectory {
   }
 
   public double[] collectEventTimes(String eventName) {
-    double[] times = trajectory.getEvents(eventName).stream()
-        .filter(e -> e.timestamp >= 0 && e.timestamp <= trajectory.getTotalTime())
-        .mapToDouble(e -> e.timestamp)
-        .toArray();
+    double[] times =
+        trajectory.getEvents(eventName).stream()
+            .filter(e -> e.timestamp >= 0 && e.timestamp <= trajectory.getTotalTime())
+            .mapToDouble(e -> e.timestamp)
+            .toArray();
 
     if (times.length == 0 && warnUser) {
       eventNotFound.addCause("collectEvents(" + eventName + ")");
@@ -556,10 +532,11 @@ public class AutoTrajectory {
     double[] times = collectEventTimes(eventName);
     Pose2d[] poses = new Pose2d[times.length];
     for (int i = 0; i < times.length; i++) {
-      Pose2d pose = trajectory
-          .sampleAt(times[i], false)
-          .map(TrajectorySample::getPose)
-          .get();
+      Pose2d pose =
+          trajectory
+              .sampleAt(times[i], false)
+              .map(TrajectorySample::getPose)
+              .get();
       poses[i] = pose;
     }
     return poses;

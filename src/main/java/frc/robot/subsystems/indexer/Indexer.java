@@ -8,14 +8,14 @@ import org.littletonrobotics.junction.Logger;
 
 import org.wpilib.util.Alert;
 import org.wpilib.util.Alert.Level;
-import frc.lib.command.Command;
-import frc.lib.command.MechanismBase;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.SubsystemBase;
 import frc.lib.LoggedTunableNumber;
 import frc.lib.Watchdawg;
 import frc.robot.LoopToggles;
 import frc.robot.LoopToggles.LoopToggle;
 
-public class Indexer extends MechanismBase {
+public class Indexer extends SubsystemBase {
   private final InexerIO m_io;
   private final IndexerIOInputsAutoLogged m_inputs = new IndexerIOInputsAutoLogged();
   private final Alert m_talonConnectionAlert = new Alert("Indexer TalonFX motor is not connected",

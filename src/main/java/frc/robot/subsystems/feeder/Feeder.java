@@ -14,16 +14,16 @@ import org.wpilib.units.measure.Distance;
 import org.wpilib.util.Alert;
 import org.wpilib.util.Alert.Level;
 import frc.lib.tuning.Dashboard;
-import frc.lib.command.Command;
-import frc.lib.command.MechanismBase;
-import org.wpilib.command3.Trigger;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.SubsystemBase;
+import org.wpilib.command2.button.Trigger;
 import frc.lib.LoggedTunableNumber;
 import frc.lib.TunableGains;
 import frc.lib.Watchdawg;
 import frc.robot.LoopToggles;
 import frc.robot.LoopToggles.LoopToggle;
 
-public class Feeder extends MechanismBase {
+public class Feeder extends SubsystemBase {
   private final FeederIO m_io;
   private final FeederIOInputsAutoLogged m_inputs = new FeederIOInputsAutoLogged();
   private final LinearFilter m_fuelSensorFilter;
@@ -46,7 +46,7 @@ public class Feeder extends MechanismBase {
   public Feeder(FeederIO io) {
     m_io = io;
     m_fuelSensorFilter = LinearFilter.movingAverage(4);
-    m_fuelSensorTrippedTrigger = new Trigger(this::getFuelSensorTripped).debounce(org.wpilib.units.Units.Seconds.of(0.1), DebounceType.FALLING);
+    m_fuelSensorTrippedTrigger = new Trigger(this::getFuelSensorTripped).debounce(0.1, DebounceType.FALLING);
     m_watchdog = new Watchdawg(getClass());
 
     Dashboard.putData("TuningModes/feeder", tuningMode());

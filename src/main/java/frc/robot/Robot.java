@@ -31,12 +31,12 @@ import org.wpilib.driverstation.DriverStation;
 import org.wpilib.driverstation.Alliance;
 import org.wpilib.system.RobotController;
 import frc.lib.tuning.Dashboard;
-import frc.lib.command.Command;
-import org.wpilib.command3.Scheduler;
-import frc.lib.command.Commands;
-import frc.lib.command.RobotModeTriggers;
-import org.wpilib.command3.Trigger;
-import org.wpilib.command3.sysid.SysIdRoutine.Direction;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.CommandScheduler;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.button.RobotModeTriggers;
+import org.wpilib.command2.button.Trigger;
+import org.wpilib.command2.sysid.SysIdRoutine.Direction;
 import frc.lib.LoggedCommandScheduler;
 import frc.lib.Watchdawg;
 import frc.robot.LoopToggles.LoopToggle;
@@ -113,7 +113,7 @@ public class Robot extends LoggedRobot {
 
   private final Watchdawg m_watchdog;
 
-  private final LoopToggle m_commandSchedulerToggle = LoopToggles.create("Scheduler");
+  private final LoopToggle m_commandSchedulerToggle = LoopToggles.create("CommandScheduler");
   private final LoopToggle m_robotVizToggle = LoopToggles.create("RobotViz");
   private final LoopToggle m_robotStateToggle = LoopToggles.create("RobotState");
   private final LoopToggle m_canBusUsageToggle = LoopToggles.create("CanBusUsage");
@@ -290,7 +290,7 @@ public class Robot extends LoggedRobot {
 
     configureBindings();
 
-    LoggedCommandScheduler.init(Scheduler.getDefault());
+    LoggedCommandScheduler.init(CommandScheduler.getInstance());
 
     m_state.inAllianceZoneTrigger().and(RobotModeTriggers.disabled().negate())
         .and(RobotModeTriggers.autonomous().negate())
@@ -301,10 +301,10 @@ public class Robot extends LoggedRobot {
             m_state.getShootingParameters().setTargetCommand(m_state::calculateFeedTarget, ShootingParametersMode.kPass)
                 .withName("setTargetCommandFeed"));
 
-    m_vision.getHasAcceptedVisionUpdateTrigger().negate().debounce(org.wpilib.units.Units.Seconds.of(3.0))
+    m_vision.getHasAcceptedVisionUpdateTrigger().negate().debounce(3.0)
         .onTrue(m_controls.rumbleCommand().withTimeout(Seconds.of(1)));
 
-    m_vision.getHasAcceptedVisionUpdateTrigger().debounce(org.wpilib.units.Units.Seconds.of(6.0), DebounceType.FALLING)
+    m_vision.getHasAcceptedVisionUpdateTrigger().debounce(6.0, DebounceType.FALLING)
         .onTrue(m_controls.pulseRumbleCommand(3, 0.14));
 
     RobotModeTriggers.teleop().onTrue(m_robotCommands.stowIntakeAndHaltTurretMovement());
@@ -422,7 +422,7 @@ public class Robot extends LoggedRobot {
 					m_robotCommands.haltTurretAndHoodMovement(),
 					m_robotCommands.reverseIntake()
 				);
-			}));
+			}, Set.of(m_drive, m_hood, m_turret, m_intakePivot, m_intakeRoller)));
 		}
 
   public void configureTrimControlBindings(TrimControls controls) {
@@ -447,7 +447,7 @@ public class Robot extends LoggedRobot {
     m_watchdog.lap("preamble");
 
     if (m_commandSchedulerToggle.get()) {
-      Scheduler.getDefault().run();
+      CommandScheduler.getInstance().run();
     }
     m_watchdog.lap("commandScheduler");
 
@@ -522,12 +522,12 @@ public class Robot extends LoggedRobot {
 
   @Override
   public void utilityStart() {
-    Scheduler.getDefault().cancelAll();
+    CommandScheduler.getInstance().cancelAll();
   }
 
   @Override
   public void driverStationConnected() {
-    Scheduler.getDefault()
+    CommandScheduler.getInstance()
         .schedule(m_state.getShootingParameters().setTargetCommand(FieldConstants.getHubPosition2d()));
   }
 }

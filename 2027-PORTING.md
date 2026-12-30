@@ -1,17 +1,23 @@
-# G3 on WPILib 2027
+# G3 on WPILib 2027 with Commands v2
 
-Open this directory in WPILib VS Code. The robot entry point and bindings are in `src/main/java/frc/robot/Robot.java`. Edit driver inputs in `controls/XboxControls.java`, operator inputs in `controls/TrimXboxControls.java`, mechanism sequences in `commands/RobotCommands.java`, and autonomous routines in `AutoRoutines.java` under that same robot directory.
+This port keeps the G3 2026 robot organization and command model. It uses the official 2027 Commands v2 vendordep, LoggedRobot and SubsystemBase. Driver and trim bindings are in Robot.java. Commands v3, coroutines, compatibility command helpers and operating modes are removed.
 
-## Build
+| Path under src/main/java/frc/robot | Purpose |
+| --- | --- |
+| Robot.java | Hardware construction, bindings, defaults and robot lifecycle |
+| controls/XboxControls.java | Original driver button mappings and stick behavior |
+| controls/TrimXboxControls.java | Original trim inputs on controller port 1 |
+| commands/RobotCommands.java | Original robot actions and command composition |
+| commands/DriveCommands.java | Driver input and aiming behavior |
+| subsystems/ | Mechanisms and real/simulated hardware IO |
+| sensors/ | Cameras, vision and vision calibration |
+| AutoRoutines.java | Eight original autonomous routines and event bindings |
+| RobotState.java, ShootingParameters.java | Original targeting and shot calculations |
 
-Use the WPILib 2027 JDK 25 and run `.\gradlew.bat clean build` in PowerShell. Gradle 9.4.1 resolves GradleRIO 2027.1-1.0-beta, Phoenix 6 and AdvantageKit 27.0.0-beta-1. Only vendordeps is active. The 2026 descriptors are archived for comparison.
+The baseline is G3-2026 event-grits-pre-madtown at 86ce5a0. Constants and deploy assets are retained. Import and API adaptations cover the WPILib 2027 namespace, math types, driver station API, hardware APIs, logging and tunables. Xbox deadband is applied once. The 2026 REBUILT field retains the blue wall origin. The project uses Java 25, Gradle 9.4.1, GradleRIO 2027.1-1.0-beta, Phoenix 6 27.0.0-beta-1 and AdvantageKit 27.0.0-beta-1.
 
-## Port details
+Choreo 2026.0.3 Commands v2 auto lifecycle source is adapted to the 2027 APIs. Its beta-compatible trajectory loading/math and chooser tunables are retained from the prior port. BLine FollowPath is based on the original v0.8.4 Commands v2 implementation with beta math imports. PhotonVision retains the prior Java API adaptation and Java time synchronization. The camera firmware protocol and optional native solvers still need hardware verification.
 
-The baseline is [G3 event-grits-pre-madtown](https://github.com/midtownrobotics/G3-2026/tree/86ce5a0). The port follows [FRC-27-Testing](https://github.com/hadley31/FRC-27-Testing/tree/a10df9d25a771d832210de54130e1e38cc0efc83) for Commands v3 and trajectory integration. The helpers in frc/lib/command run on the WPILib scheduler and use coroutines to wait, yield, and schedule child commands. Each deferred child owns its mechanisms. Xbox deadbands are applied once in G3. Field coordinates retain the blue wall origin and 2026 REBUILT assets.
+Build with the WPILib 2027 JDK and ./gradlew clean build. GradleRIO refuses projects whose path contains OneDrive. The FRC copy is in OneDrive and must be copied outside OneDrive to build or deploy. The identical verification copy for this change is C:/Users/johnr/Documents/Codex/2026-12-29/do/work/G3-v2-build.
 
-## Hardware checks before driving
-
-The deployment target is Systemcore for team 1648. Confirm CAN networks drive and mechs, device IDs, encoder offsets, mechanism limits and motor directions on the actual robot. The previous roboRIO brownout voltage override is omitted. Check power behavior on Systemcore. Verify both controllers and camera timestamps, targets and pose estimates before testing autonomous movement.
-
-PhotonVision uses adapted Java sources from dev-v2027.0.0-alpha-2-67-g1f419c9d with Java UDP time sync. Confirm coprocessor protocol compatibility. Optional Photon native solvers are unverified. Desktop tests cover controller inputs, command lifecycle, trajectory loading, routine construction, field calibration, time sync and disabled robot startup. They do not exercise physical movement or full matches.
+The deployment target remains Systemcore for team 1648. The old roboRIO brownout override has no equivalent applied here. Desktop tests cover Commands v2 cancellation/defaults/disable/timeouts, both controllers, all trajectory assets, all eight routine constructions, calibration coordinates, time sync and robot startup across enables. Physical motion and complete autonomous runs have not been verified. This is a 2027 beta port, and a passing desktop build does not establish event readiness.

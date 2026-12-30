@@ -14,17 +14,17 @@ import org.wpilib.units.measure.Voltage;
 import org.wpilib.util.Alert;
 import org.wpilib.util.Alert.Level;
 import frc.lib.tuning.Dashboard;
-import frc.lib.command.Command;
-import frc.lib.command.Commands;
-import frc.lib.command.MechanismBase;
-import org.wpilib.command3.Trigger;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.SubsystemBase;
+import org.wpilib.command2.button.Trigger;
 import frc.lib.LoggedTunableNumber;
 import frc.lib.TunableGains;
 import frc.lib.Watchdawg;
 import frc.robot.LoopToggles;
 import frc.robot.LoopToggles.LoopToggle;
 
-public class Hood extends MechanismBase {
+public class Hood extends SubsystemBase {
   private final HoodIO m_io;
   private final HoodIOInputsAutoLogged m_inputs = new HoodIOInputsAutoLogged();
   private final Trigger m_currentSpikeTrigger;

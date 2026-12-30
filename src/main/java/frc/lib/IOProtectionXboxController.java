@@ -1,7 +1,7 @@
 package frc.lib;
 
-import org.wpilib.command3.Trigger;
-import org.wpilib.command3.button.CommandXboxController;
+import org.wpilib.command2.button.Trigger;
+import org.wpilib.command2.button.CommandXboxController;
 import org.wpilib.driverstation.GenericHID;
 
 public class IOProtectionXboxController extends CommandXboxController {

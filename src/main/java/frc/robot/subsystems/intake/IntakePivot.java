@@ -14,16 +14,16 @@ import org.wpilib.units.measure.Voltage;
 import org.wpilib.util.Alert;
 import org.wpilib.util.Alert.Level;
 import frc.lib.tuning.Dashboard;
-import frc.lib.command.Command;
-import frc.lib.command.Commands;
-import frc.lib.command.MechanismBase;
-import org.wpilib.command3.Trigger;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.SubsystemBase;
+import org.wpilib.command2.button.Trigger;
 import frc.lib.LoggedTunableNumber;
 import frc.lib.Watchdawg;
 import frc.robot.LoopToggles;
 import frc.robot.LoopToggles.LoopToggle;
 
-public class IntakePivot extends MechanismBase {
+public class IntakePivot extends SubsystemBase {
   private final IntakePivotIO m_io;
   private final IntakePivotIOInputsAutoLogged m_inputs = new IntakePivotIOInputsAutoLogged();
   private final Trigger m_currentSpikeTrigger;
