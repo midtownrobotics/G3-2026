@@ -7,7 +7,7 @@ import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Translation3d;
-import frc.lib.MathUnits;
+
 
 public class TargetModel {
 
@@ -18,10 +18,10 @@ public class TargetModel {
     public final boolean isSpherical;
 
     public static final TargetModel kAprilTag16h5 =
-            new TargetModel(MathUnits.inchesToMeters(6), MathUnits.inchesToMeters(6));
+            new TargetModel(org.wpilib.units.Units.Inches.of(6).in(org.wpilib.units.Units.Meters), org.wpilib.units.Units.Inches.of(6).in(org.wpilib.units.Units.Meters));
 
     public static final TargetModel kAprilTag36h11 =
-            new TargetModel(MathUnits.inchesToMeters(6.5), MathUnits.inchesToMeters(6.5));
+            new TargetModel(org.wpilib.units.Units.Inches.of(6.5).in(org.wpilib.units.Units.Meters), org.wpilib.units.Units.Inches.of(6.5).in(org.wpilib.units.Units.Meters));
 
     public TargetModel(double widthMeters, double heightMeters) {
         this.vertices =

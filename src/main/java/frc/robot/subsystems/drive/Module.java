@@ -120,6 +120,6 @@ public class Module {
   }
 
   public double getFFCharacterizationVelocity() {
-    return frc.lib.MathUnits.radiansToRotations(inputs.driveVelocityRadPerSec);
+    return org.wpilib.units.Units.Radians.of(inputs.driveVelocityRadPerSec).in(org.wpilib.units.Units.Rotations);
   }
 }

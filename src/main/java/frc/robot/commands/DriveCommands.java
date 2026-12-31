@@ -108,7 +108,7 @@ public class DriveCommands {
               fieldRelativeAngle, rotation.get().getMeasure().in(Radians));
 
           m_drive.runVelocity(
-              frc.lib.MathKinematics.fromFieldRelative(fieldRelativeSpeeds, getAllianceAdjustedRotation()));
+              fieldRelativeSpeeds.toRobotRelative(getAllianceAdjustedRotation()));
           watchdog.end("rotateRobot");
         }, m_drive);
   }
@@ -144,9 +144,9 @@ public class DriveCommands {
                       * shootingMultiplier,
                   m_driveRotationSupplier.get()));
 
-          Logger.recordOutput("DriveCommands/joystickDriveCommandedChassisVelocities", frc.lib.MathKinematics.fromFieldRelative(fieldRelativeSpeeds, getAllianceAdjustedRotation()));
+          Logger.recordOutput("DriveCommands/joystickDriveCommandedChassisVelocities", fieldRelativeSpeeds.toRobotRelative(getAllianceAdjustedRotation()));
           m_drive.runVelocity(
-              frc.lib.MathKinematics.fromFieldRelative(fieldRelativeSpeeds, getAllianceAdjustedRotation()));
+              fieldRelativeSpeeds.toRobotRelative(getAllianceAdjustedRotation()));
           watchdog.end("joystickDrive");
         },
         m_drive);
@@ -202,7 +202,7 @@ public class DriveCommands {
           }
 
           m_drive.runVelocity(
-              frc.lib.MathKinematics.fromFieldRelative(fieldRelativeSpeeds, getAllianceAdjustedRotation()));
+              fieldRelativeSpeeds.toRobotRelative(getAllianceAdjustedRotation()));
 
           headingController.close();
           watchdog.end("snakeDrive");
@@ -269,7 +269,7 @@ public class DriveCommands {
           Logger.recordOutput("DriveCommands/hubOrbit/commandedChassisVelocities", fieldRelativeSpeeds);
 
           m_drive.runVelocity(
-              frc.lib.MathKinematics.fromFieldRelative(fieldRelativeSpeeds, m_drive.getPose().getRotation()));
+              fieldRelativeSpeeds.toRobotRelative(m_drive.getPose().getRotation()));
           watchdog.end("hubOrbitDrive");
         },
         m_drive)

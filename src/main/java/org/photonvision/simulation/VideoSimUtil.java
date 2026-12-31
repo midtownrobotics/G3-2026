@@ -19,7 +19,7 @@ import org.photonvision.estimation.OpenCVHelp;
 import org.photonvision.estimation.RotTrlTransform3d;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Translation3d;
-import frc.lib.MathUnits;
+
 import org.wpilib.util.RawFrame;
 import org.wpilib.vision.apriltag.AprilTagImageGenerator;
 import org.wpilib.vision.camera.CvSource;
@@ -256,9 +256,9 @@ public class VideoSimUtil {
     private static List<List<Translation3d>> getFieldWallLines() {
         var list = new ArrayList<List<Translation3d>>();
 
-        final double sideHt = MathUnits.inchesToMeters(19.5);
-        final double driveHt = MathUnits.inchesToMeters(35);
-        final double topHt = MathUnits.inchesToMeters(78);
+        final double sideHt = org.wpilib.units.Units.Inches.of(19.5).in(org.wpilib.units.Units.Meters);
+        final double driveHt = org.wpilib.units.Units.Inches.of(35).in(org.wpilib.units.Units.Meters);
+        final double topHt = org.wpilib.units.Units.Inches.of(78).in(org.wpilib.units.Units.Meters);
 
         list.add(
                 List.of(

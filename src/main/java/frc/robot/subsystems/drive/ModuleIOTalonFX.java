@@ -179,8 +179,8 @@ public class ModuleIOTalonFX implements ModuleIO {
     inputs.driveConnected = driveConnectedDebounce.calculate(
         BaseStatusSignal.isAllGood(
             drivePosition, driveVelocity, driveAppliedVolts, driveCurrent, driveCurrentSupply));
-    inputs.drivePositionRad = frc.lib.MathUnits.rotationsToRadians(drivePosition.getValueAsDouble());
-    inputs.driveVelocityRadPerSec = frc.lib.MathUnits.rotationsToRadians(driveVelocity.getValueAsDouble());
+    inputs.drivePositionRad = org.wpilib.units.Units.Rotations.of(drivePosition.getValueAsDouble()).in(org.wpilib.units.Units.Radians);
+    inputs.driveVelocityRadPerSec = org.wpilib.units.Units.Rotations.of(driveVelocity.getValueAsDouble()).in(org.wpilib.units.Units.Radians);
     inputs.driveAppliedVolts = driveAppliedVolts.getValueAsDouble();
     inputs.driveCurrentAmps = driveCurrent.getValueAsDouble();
 		inputs.driveCurrentAmpsSupply = driveCurrentSupply.getValueAsDouble();
@@ -193,7 +193,7 @@ public class ModuleIOTalonFX implements ModuleIO {
         BaseStatusSignal.isAllGood(turnAbsolutePosition));
     inputs.turnAbsolutePosition = Rotation2d.fromRotations(turnAbsolutePosition.getValueAsDouble());
     inputs.turnPosition = Rotation2d.fromRotations(turnPosition.getValueAsDouble());
-    inputs.turnVelocityRadPerSec = frc.lib.MathUnits.rotationsToRadians(turnVelocity.getValueAsDouble());
+    inputs.turnVelocityRadPerSec = org.wpilib.units.Units.Rotations.of(turnVelocity.getValueAsDouble()).in(org.wpilib.units.Units.Radians);
     inputs.turnAppliedVolts = turnAppliedVolts.getValueAsDouble();
     inputs.turnCurrentAmps = turnCurrent.getValueAsDouble();
 		inputs.turnCurrentAmpsSupply = turnCurrentSupply.getValueAsDouble();
@@ -201,7 +201,7 @@ public class ModuleIOTalonFX implements ModuleIO {
 
     inputs.odometryTimestamps = timestampQueue.stream().mapToDouble((Double value) -> value).toArray();
     inputs.odometryDrivePositionsRad = drivePositionQueue.stream()
-        .mapToDouble((Double value) -> frc.lib.MathUnits.rotationsToRadians(value))
+        .mapToDouble((Double value) -> org.wpilib.units.Units.Rotations.of(value).in(org.wpilib.units.Units.Radians))
         .toArray();
     inputs.odometryTurnPositions = turnPositionQueue.stream()
         .map((Double value) -> Rotation2d.fromRotations(value))
@@ -234,7 +234,7 @@ public class ModuleIOTalonFX implements ModuleIO {
 
   @Override
   public void setDriveVelocity(double velocityRadPerSec) {
-    double velocityRotPerSec = frc.lib.MathUnits.radiansToRotations(velocityRadPerSec);
+    double velocityRotPerSec = org.wpilib.units.Units.Radians.of(velocityRadPerSec).in(org.wpilib.units.Units.Rotations);
     driveTalon.setControl(
         switch (constants.DriveMotorClosedLoopOutput) {
           case Voltage -> velocityVoltageRequest.withVelocity(velocityRotPerSec);

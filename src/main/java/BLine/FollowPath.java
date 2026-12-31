@@ -312,7 +312,7 @@ public class FollowPath extends Command {
         firedEventTriggerCount = 0;
         lastTimestamp = timestampSupplier.get();
         pathInitStartPose = poseSupplier.get();
-        lastSpeeds = frc.lib.MathKinematics.fromRobotRelative(robotRelativeSpeedsSupplier.get(), pathInitStartPose.getRotation());
+        lastSpeeds = robotRelativeSpeedsSupplier.get().toFieldRelative(pathInitStartPose.getRotation());
         previousRotationElementTargetRad = pathInitStartPose.getRotation().getRadians();
         previousRotationElementIndex = -1;
         currentRotationTargetInitRad = pathInitStartPose.getRotation().getRadians();
@@ -498,7 +498,7 @@ public class FollowPath extends Command {
             Math.toRadians(rotationConstraint.maxVelocityDegPerSec())
         );
 
-        robotRelativeSpeedsConsumer.accept(frc.lib.MathKinematics.fromFieldRelative(targetSpeeds, currentPose.getRotation()));
+        robotRelativeSpeedsConsumer.accept(targetSpeeds.toRobotRelative(currentPose.getRotation()));
 
         lastSpeeds = targetSpeeds;
 

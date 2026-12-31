@@ -157,7 +157,7 @@ public class RobotState {
 		Logger.recordOutput("RobotState/FieldRelativeRobotSpeeds", getFieldRelativeSpeeds());
 		Logger.recordOutput("RobotState/FieldRelativeTurretSpeeds", getFieldRelativeTurretSpeeds());
 		Logger.recordOutput("RobotState/PoseDerivedRobotRelativeChassisVelocities", poseDerivedChassisVelocities);
-		Logger.recordOutput("RobotState/PoseDerivedFieldRelativeChassisVelocities", frc.lib.MathKinematics.fromRobotRelative(poseDerivedChassisVelocities, robotPose.getRotation()));
+		Logger.recordOutput("RobotState/PoseDerivedFieldRelativeChassisVelocities", poseDerivedChassisVelocities.toFieldRelative(robotPose.getRotation()));
 
     m_field2d.setRobotPose(getRobotPose());
 
@@ -214,8 +214,7 @@ public class RobotState {
   }
 
   public ChassisVelocities getFieldRelativeSpeeds() {
-    return frc.lib.MathKinematics.fromRobotRelative(
-        getRobotRelativeSpeeds(), getRobotPose().getRotation());
+    return getRobotRelativeSpeeds().toFieldRelative(getRobotPose().getRotation());
   }
 
   public ChassisVelocities getFieldRelativeTurretSpeeds() {

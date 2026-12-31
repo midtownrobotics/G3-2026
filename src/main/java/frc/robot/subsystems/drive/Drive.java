@@ -232,7 +232,7 @@ public class Drive extends SubsystemBase {
     Logger.recordOutput("Drive/PathFollower/Error/Rotation",
         targetPose.getRotation().minus(pose.getRotation()).getMeasure());
 
-    ChassisVelocities robotRelativeSpeeds = frc.lib.MathKinematics.fromFieldRelative(targetSpeeds, pose.getRotation());
+    ChassisVelocities robotRelativeSpeeds = targetSpeeds.toRobotRelative(pose.getRotation());
     runVelocity(robotRelativeSpeeds);
   }
 
