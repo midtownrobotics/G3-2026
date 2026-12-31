@@ -11,7 +11,7 @@ import org.wpilib.units.measure.Angle;
 import org.wpilib.units.measure.Current;
 import org.wpilib.util.Alert;
 import org.wpilib.util.Alert.Level;
-import frc.lib.tuning.Dashboard;
+import org.wpilib.tunable.Tunables;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.Commands;
 import org.wpilib.command2.SubsystemBase;
@@ -47,8 +47,8 @@ public class Turret extends SubsystemBase {
   public Turret(TurretIO io) {
     m_io = io;
     m_watchdog = new Watchdawg(getClass());
-    Dashboard.putData("TuningModes/Turret", tuningMode());
-    Dashboard.putData("TuningModes/TurretOpenLoopTorque", openLoopTorqueTuningMode());
+    Tunables.publish("TuningModes/Turret", tuningMode());
+    Tunables.publish("TuningModes/TurretOpenLoopTorque", openLoopTorqueTuningMode());
     m_isNearSetpointTrigger = new Trigger(() -> isNearSetpoint(Degrees.of(5)));
   }
 

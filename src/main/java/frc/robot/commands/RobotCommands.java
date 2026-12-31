@@ -7,7 +7,7 @@ import static org.wpilib.units.Units.Volts;
 
 import java.util.function.Supplier;
 
-import frc.lib.tuning.Dashboard;
+import org.wpilib.tunable.Tunables;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.Command.InterruptionBehavior;
 import org.wpilib.command2.Commands;
@@ -67,8 +67,8 @@ public class RobotCommands {
     m_driveCommands = new DriveCommands(drive, controls::getDriveLeft, controls::getDriveForward,
         controls::getDriveRotation, m_state);
 
-    Dashboard.putData("MissingShort", increaseHoodAngle());
-    Dashboard.putData("MissingLong", decreaseHoodAngle());
+    Tunables.publish("MissingShort", increaseHoodAngle());
+    Tunables.publish("MissingLong", decreaseHoodAngle());
 
   }
 

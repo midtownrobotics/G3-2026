@@ -28,7 +28,6 @@ import org.wpilib.driverstation.DriverStation;
 import org.wpilib.driverstation.Alliance;
 import org.wpilib.system.Timer;
 import org.wpilib.smartdashboard.Field2d;
-import frc.lib.tuning.Dashboard;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.Commands;
 import org.wpilib.command2.button.RobotModeTriggers;
@@ -124,7 +123,7 @@ public class RobotState {
         .and(() -> m_shooter.getSetpointSpeed().gt(RPM.of(1200)))
         .debounce(0.1, DebounceType.FALLING);
 
-				Dashboard.putData("Field", m_field2d);
+				Tunables.publish("Field", m_field2d);
   }
 
   public void periodic() {

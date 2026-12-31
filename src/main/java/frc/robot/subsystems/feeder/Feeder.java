@@ -13,7 +13,7 @@ import org.wpilib.units.measure.AngularVelocity;
 import org.wpilib.units.measure.Distance;
 import org.wpilib.util.Alert;
 import org.wpilib.util.Alert.Level;
-import frc.lib.tuning.Dashboard;
+import org.wpilib.tunable.Tunables;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.SubsystemBase;
 import org.wpilib.command2.button.Trigger;
@@ -49,7 +49,7 @@ public class Feeder extends SubsystemBase {
     m_fuelSensorTrippedTrigger = new Trigger(this::getFuelSensorTripped).debounce(0.1, DebounceType.FALLING);
     m_watchdog = new Watchdawg(getClass());
 
-    Dashboard.putData("TuningModes/feeder", tuningMode());
+    Tunables.publish("TuningModes/feeder", tuningMode());
   }
 
   @Override

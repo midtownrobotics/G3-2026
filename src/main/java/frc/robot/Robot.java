@@ -9,7 +9,7 @@ import java.net.UnknownHostException;
 
 import org.littletonrobotics.junction.LoggedRobot;
 import org.littletonrobotics.junction.Logger;
-import frc.lib.tuning.DashboardChooser;
+import org.wpilib.tunable.Selectable;
 import org.wpilib.tunable.TunableBoolean;
 import org.wpilib.tunable.Tunables;
 import org.littletonrobotics.junction.networktables.NT4Publisher;
@@ -23,7 +23,6 @@ import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation3d;
 import org.wpilib.driverstation.DriverStation;
 import org.wpilib.system.RobotController;
-import frc.lib.tuning.Dashboard;
 import org.wpilib.command2.CommandScheduler;
 import org.wpilib.command2.Commands;
 import org.wpilib.command2.button.RobotModeTriggers;
@@ -108,7 +107,7 @@ public class Robot extends LoggedRobot {
 
   private final RobotCommands m_robotCommands;
 
-  private final DashboardChooser<Integer> m_cameraPipelineChooser;
+  private final Selectable<Integer> m_cameraPipelineChooser;
 
   private int m_canBusCounter = 0;
 
@@ -242,16 +241,18 @@ public class Robot extends LoggedRobot {
 
     m_viz = new RobotViz(m_state);
 
-    m_cameraPipelineChooser = new DashboardChooser<Integer>("Vision Pipeline");
-    m_cameraPipelineChooser.addDefaultOption("Main Field", 0);
-    m_cameraPipelineChooser.addOption("Practice Field", 2);
-    m_cameraPipelineChooser.addOption("Johnson", 1);
+    m_cameraPipelineChooser = new Selectable<>();
+    m_cameraPipelineChooser.addDefault("Main Field", 0);
+    m_cameraPipelineChooser.add("Practice Field", 2);
+    m_cameraPipelineChooser.add("Johnson", 1);
 
-    m_cameraPipelineChooser.onChange(x -> {
-      m_vision.setPipelinesToIndex(x);
+    m_cameraPipelineChooser.onChange((name, pipeline) -> {
+      m_vision.setPipelinesToIndex(pipeline);
     });
 
-		Dashboard.putData("Vision/setToMainFieldPipeline", Commands.runOnce(() -> {m_vision.setPipelinesToIndex(0); }).ignoringDisable(true).withName("setToMainFieldPipeline"));
+    Tunables.publish("Vision Pipeline", m_cameraPipelineChooser);
+
+		Tunables.publish("Vision/setToMainFieldPipeline", Commands.runOnce(() -> {m_vision.setPipelinesToIndex(0); }).ignoringDisable(true).withName("setToMainFieldPipeline"));
 
     m_hood.setDefaultCommand(m_hood.setAngleCommand(Degrees.zero()).withName("hoodDefaultStow"));
 
@@ -289,32 +290,32 @@ public class Robot extends LoggedRobot {
 
     RobotModeTriggers.teleop().onTrue(m_robotCommands.stowIntakeAndHaltTurretMovement());
 
-    Dashboard.putData("DriveSysid/Translation/QuasistaticForward", m_drive.sysIdQuasistatic(Direction.FORWARD));
-    Dashboard.putData("DriveSysid/Translation/QuasistaticReverse", m_drive.sysIdQuasistatic(Direction.REVERSE));
-    Dashboard.putData("DriveSysid/Translation/DynamicForward", m_drive.sysIdDynamic(Direction.FORWARD));
-    Dashboard.putData("DriveSysid/Translation/DynamicReverse", m_drive.sysIdDynamic(Direction.REVERSE));
+    Tunables.publish("DriveSysid/Translation/QuasistaticForward", m_drive.sysIdQuasistatic(Direction.FORWARD));
+    Tunables.publish("DriveSysid/Translation/QuasistaticReverse", m_drive.sysIdQuasistatic(Direction.REVERSE));
+    Tunables.publish("DriveSysid/Translation/DynamicForward", m_drive.sysIdDynamic(Direction.FORWARD));
+    Tunables.publish("DriveSysid/Translation/DynamicReverse", m_drive.sysIdDynamic(Direction.REVERSE));
 
-    Dashboard.putData("DriveSysid/Rotation/QuasistaticForward",
+    Tunables.publish("DriveSysid/Rotation/QuasistaticForward",
         m_drive.sysIdQuasistaticRotation(Direction.FORWARD));
-    Dashboard.putData("DriveSysid/Rotation/QuasistaticReverse",
+    Tunables.publish("DriveSysid/Rotation/QuasistaticReverse",
         m_drive.sysIdQuasistaticRotation(Direction.REVERSE));
-    Dashboard.putData("DriveSysid/Rotation/DynamicForward", m_drive.sysIdDynamicRotation(Direction.FORWARD));
-    Dashboard.putData("DriveSysid/Rotation/DynamicReverse", m_drive.sysIdDynamicRotation(Direction.REVERSE));
+    Tunables.publish("DriveSysid/Rotation/DynamicForward", m_drive.sysIdDynamicRotation(Direction.FORWARD));
+    Tunables.publish("DriveSysid/Rotation/DynamicReverse", m_drive.sysIdDynamicRotation(Direction.REVERSE));
 
-    Dashboard.putData("StartSignalLogger", Commands.runOnce(() -> SignalLogger.start()));
-    Dashboard.putData("StopSignalLogger", Commands.runOnce(() -> SignalLogger.stop()));
+    Tunables.publish("StartSignalLogger", Commands.runOnce(() -> SignalLogger.start()));
+    Tunables.publish("StopSignalLogger", Commands.runOnce(() -> SignalLogger.stop()));
 
-		Dashboard.putData("Commands/ZeroTurretAngle", m_robotCommands.zeroTurretAngle());
-    Dashboard.putData("Commands/ZeroPoseAtHub",
+		Tunables.publish("Commands/ZeroTurretAngle", m_robotCommands.zeroTurretAngle());
+    Tunables.publish("Commands/ZeroPoseAtHub",
         Commands.runOnce(() -> m_drive.resetPose(FieldConstants.getHubZeroPose()))
             .ignoringDisable(true)
             .withName("ZeroPoseAtHub"));
-    Dashboard.putData("Commands/ZeroPoseAtHubFarSide",
+    Tunables.publish("Commands/ZeroPoseAtHubFarSide",
         Commands.runOnce(() -> m_drive.resetPose(FieldConstants.getHubFarSideZeroPose()))
             .ignoringDisable(true)
             .withName("ZeroPoseAtHubFarSide"));
-    Dashboard.putData("Drive/DriveStraightRobotRelative", m_robotCommands.driveStrightRobotRelative());
-    Dashboard.putData("TuningModes/ShotSpreadCharacterization", m_robotCommands.shotSpreadCharacterization());
+    Tunables.publish("Drive/DriveStraightRobotRelative", m_robotCommands.driveStrightRobotRelative());
+    Tunables.publish("TuningModes/ShotSpreadCharacterization", m_robotCommands.shotSpreadCharacterization());
   }
 
   public void configureBindings() {

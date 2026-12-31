@@ -12,7 +12,7 @@ import org.wpilib.units.measure.AngularVelocity;
 import org.wpilib.units.measure.Current;
 import org.wpilib.util.Alert;
 import org.wpilib.util.Alert.Level;
-import frc.lib.tuning.Dashboard;
+import org.wpilib.tunable.Tunables;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.SubsystemBase;
 import org.wpilib.command2.button.Trigger;
@@ -49,8 +49,8 @@ public class Flywheel extends SubsystemBase {
   public Flywheel(FlywheelIO io) {
     m_io = io;
     m_watchdog = new Watchdawg(getClass());
-    Dashboard.putData("TuningModes/Flywheel", tuningMode());
-    Dashboard.putData("TuningModes/FlywheelOpenLoopTorque", openLoopTorqueTuningMode());
+    Tunables.publish("TuningModes/Flywheel", tuningMode());
+    Tunables.publish("TuningModes/FlywheelOpenLoopTorque", openLoopTorqueTuningMode());
     m_isNearSetpointTrigger = new Trigger(() -> isNearSetpoint(RPM.of(50)));
   }
 

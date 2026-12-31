@@ -18,7 +18,7 @@ import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.kinematics.ChassisVelocities;
 import org.wpilib.units.measure.Angle;
-import frc.lib.tuning.Dashboard;
+import org.wpilib.tunable.Tunables;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.Commands;
 import org.wpilib.command2.SubsystemBase;
@@ -66,10 +66,10 @@ public class VisionCalibration extends SubsystemBase {
     m_robotToTurretPivot = robotToTurretPivot;
     m_turretToCamera = turretToCamera;
 
-    Dashboard.putData("TuningModes/VisionCal/Capture", captureCommand());
-    Dashboard.putData("TuningModes/VisionCal/NextStation", nextStationCommand());
-    Dashboard.putData("TuningModes/VisionCal/ResetStations", resetStationsCommand());
-    Dashboard.putData("TuningModes/VisionCal/ResetStatistics", resetStatisticsCommand());
+    Tunables.publish("TuningModes/VisionCal/Capture", captureCommand());
+    Tunables.publish("TuningModes/VisionCal/NextStation", nextStationCommand());
+    Tunables.publish("TuningModes/VisionCal/ResetStations", resetStationsCommand());
+    Tunables.publish("TuningModes/VisionCal/ResetStatistics", resetStatisticsCommand());
   }
 
   @Override

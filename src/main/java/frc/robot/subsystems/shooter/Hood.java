@@ -13,7 +13,7 @@ import org.wpilib.units.measure.Current;
 import org.wpilib.units.measure.Voltage;
 import org.wpilib.util.Alert;
 import org.wpilib.util.Alert.Level;
-import frc.lib.tuning.Dashboard;
+import org.wpilib.tunable.Tunables;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.Commands;
 import org.wpilib.command2.SubsystemBase;
@@ -48,8 +48,8 @@ public class Hood extends SubsystemBase {
     m_currentSpikeFilter = LinearFilter.movingAverage(5);
     m_currentSpikeTrigger = new Trigger(this::getIsCurrentSpiking);
     m_watchdog = new Watchdawg(getClass());
-    Dashboard.putData("TuningModes/Hood", tuningMode());
-    Dashboard.putData("TuningModes/HoodOpenLoopTorque", openLoopTorqueTuningMode());
+    Tunables.publish("TuningModes/Hood", tuningMode());
+    Tunables.publish("TuningModes/HoodOpenLoopTorque", openLoopTorqueTuningMode());
     m_isNearSetpointTrigger = new Trigger(() -> isNearSetpoint(Degrees.of(2)));
   }
 

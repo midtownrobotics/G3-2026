@@ -16,7 +16,6 @@ import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.interpolation.TimeInterpolatableBuffer;
 import org.wpilib.system.Timer;
-import frc.lib.tuning.Dashboard;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.Commands;
 import org.wpilib.command2.SubsystemBase;
@@ -75,9 +74,9 @@ public class Vision extends SubsystemBase {
 
     m_watchdog = new Watchdawg(getClass());
 
-    Dashboard.putData("Commands/Vision/ResetRobotPoseToLatestVisionPose",
+    Tunables.publish("Commands/Vision/ResetRobotPoseToLatestVisionPose",
         resetRobotPoseToLatestVisionPoseCommand());
-    Dashboard.putData("Commands/Vision/OdometryOnlyMode", odometryOnlyModeCommand());
+    Tunables.publish("Commands/Vision/OdometryOnlyMode", odometryOnlyModeCommand());
   }
 
   @Override
