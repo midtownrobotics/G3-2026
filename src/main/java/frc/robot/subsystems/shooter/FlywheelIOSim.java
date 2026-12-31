@@ -11,6 +11,7 @@ import edu.wpi.first.math.system.plant.LinearSystemId;
 import edu.wpi.first.units.measure.AngularVelocity;
 import edu.wpi.first.units.measure.Voltage;
 import edu.wpi.first.wpilibj.simulation.DCMotorSim;
+import frc.lib.Gains;
 
 public class FlywheelIOSim implements FlywheelIO {
   private static final double kGearRatio = 2.0 / 3.0;
@@ -74,8 +75,8 @@ public class FlywheelIOSim implements FlywheelIO {
   }
 
   @Override
-  public void setPID(double kP, double kI, double kD, double kS, double kV) {
-    m_controller.setPID(kP, kI, kD);
-    // kS and kV are feedforward terms, not directly applicable to sim PIDController
+  public void setGains(Gains gains) {
+    // Sim runs a plain voltage PID, so the amp-unit feedforward terms have no equivalent here.
+    m_controller.setPID(gains.kP(), gains.kI(), gains.kD());
   }
 }

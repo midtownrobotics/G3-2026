@@ -21,6 +21,8 @@ import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
 import frc.lib.Watchdawg;
+import frc.robot.LoopToggles;
+import frc.robot.LoopToggles.LoopToggle;
 import frc.robot.Robot;
 import frc.robot.sensors.Camera.PoseObservation;
 
@@ -34,6 +36,7 @@ public class Vision extends SubsystemBase {
   private final Consumer<Pose2d> m_resetPoseConsumer;
   private VisionSystemSim m_visionSim;
   private final Watchdawg m_watchdog;
+  private final LoopToggle m_loopEnabled = LoopToggles.create("Vision");
   private final TimeInterpolatableBuffer<Pose2d> m_acceptedObservations;
 
   private final LoggedNetworkBoolean m_enableVisionObservations = new LoggedNetworkBoolean(
@@ -72,10 +75,15 @@ public class Vision extends SubsystemBase {
 
     SmartDashboard.putData("Commands/Vision/ResetRobotPoseToLatestVisionPose",
         resetRobotPoseToLatestVisionPoseCommand());
+    SmartDashboard.putData("Commands/Vision/OdometryOnlyMode", odometryOnlyModeCommand());
   }
 
   @Override
   public void periodic() {
+    if (!m_loopEnabled.get()) {
+      return;
+    }
+
     m_watchdog.start();
 
     Pose2d robotPose = m_poseSupplier.get();
@@ -129,12 +137,20 @@ public class Vision extends SubsystemBase {
     m_watchdog.end("periodic");
   }
 
+  public List<Camera> getCameras() {
+    return m_cameras;
+  }
+
   public Optional<Pose2d> getPoseAtTime(double time) {
     return m_acceptedObservations.getSample(time);
   }
 
   @Override
   public void simulationPeriodic() {
+    if (!m_loopEnabled.get()) {
+      return;
+    }
+
     m_visionSim.update(m_poseSupplier.get());
   }
 
@@ -169,6 +185,26 @@ public class Vision extends SubsystemBase {
 
   public Command resetRobotPoseToLatestVisionPoseCommand() {
     return Commands.runOnce(this::resetRobotPoseToVision);
+  }
+
+  public boolean areVisionObservationsEnabled() {
+    return m_enableVisionObservations.get();
+  }
+
+  public void setVisionObservationsEnabled(boolean enabled) {
+    m_enableVisionObservations.set(enabled);
+  }
+
+  /**
+   * Toggle-style dashboard button: while scheduled, no vision measurements are fused into the pose
+   * estimator, so the robot runs on wheel odometry + gyro only. Press again to re-enable vision.
+   */
+  public Command odometryOnlyModeCommand() {
+    return Commands.startEnd(
+        () -> setVisionObservationsEnabled(false),
+        () -> setVisionObservationsEnabled(true))
+        .ignoringDisable(true)
+        .withName("OdometryOnlyMode");
   }
 
 	public boolean areAllPipelinesReady() {

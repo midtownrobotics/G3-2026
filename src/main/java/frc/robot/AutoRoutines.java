@@ -97,7 +97,7 @@ public class AutoRoutines {
 
 				BackwardsBump.done().onTrue(m_robotCommands.revShooterCommand());
 				BackwardsBump.doneDelayed(0.3).onTrue(m_robotCommands.startShootingCommand());
-        BackwardsBump.doneDelayed(0.5).onTrue(BumpToTrenchSOTM.cmd());
+        BackwardsBump.doneDelayed(3.0).onTrue(BumpToTrenchSOTM.cmd());
 
         BumpToTrenchSOTM.atTime("PrepareForSweep").onTrue(m_robotCommands.fill());
         BumpToTrenchSOTM.done().onTrue(TrenchSweep2.cmd());
@@ -128,7 +128,7 @@ public class AutoRoutines {
 
 				BackwardsBump.done().onTrue(m_robotCommands.revShooterCommand());
 				BackwardsBump.doneDelayed(0.3).onTrue(m_robotCommands.startShootingCommand());
-        BackwardsBump.doneDelayed(0.5).onTrue(BumpToTrenchSOTM.cmd());
+        BackwardsBump.doneDelayed(3.0).onTrue(BumpToTrenchSOTM.cmd());
 
         BumpToTrenchSOTM.atTime("PrepareForSweep").onTrue(m_robotCommands.fill());
         BumpToTrenchSOTM.done().onTrue(TrenchSweep2.cmd());
@@ -276,7 +276,7 @@ public class AutoRoutines {
 
         rightHubCleanUp.active().onTrue(
                 Commands.sequence(
-												m_robotCommands.runIntake().asProxy().withTimeout(Seconds.of(2)),
+												m_robotCommands.runIntake().asProxy().withTimeout(Seconds.of(6)),
                         RightTrenchToCenterBack.resetOdometry(),
                         RightTrenchToCenterBack.cmd()));
         return rightHubCleanUp;

@@ -11,6 +11,7 @@ import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Command.InterruptionBehavior;
 import edu.wpi.first.wpilibj2.command.Commands;
+import frc.lib.LoggedTunableNumber;
 import frc.robot.RobotState;
 import frc.robot.RobotState.ShooterState;
 import frc.robot.constants.Constants;
@@ -35,6 +36,13 @@ public class RobotCommands {
   private final Hood m_hood;
   private final RobotState m_state;
   private final DriveCommands m_driveCommands;
+
+  private final LoggedTunableNumber m_shotSpreadFlywheelRPM = new LoggedTunableNumber(
+      "ShotSpread/FlywheelRPM", 2000);
+  private final LoggedTunableNumber m_shotSpreadTurretDegrees = new LoggedTunableNumber(
+      "ShotSpread/TurretDegrees", 90);
+  private final LoggedTunableNumber m_shotSpreadHoodDegrees = new LoggedTunableNumber(
+      "ShotSpread/HoodDegrees", 10);
 
   public RobotCommands(
       Drive drive,
@@ -69,7 +77,7 @@ public class RobotCommands {
         .parallel(
             Commands.either(autoAimWithDrivetrainForTeleop(), driveCommand(),
                 m_state::isAutoAimAndFixedTurretModeEnabled),
-            hoodAndFlywheelTrackShootingParamters(), runIntake())
+            hoodAndFlywheelForShot(), runIntake())
         .withInterruptBehavior(InterruptionBehavior.kCancelSelf).withName("snowBlow");
   }
 
@@ -85,10 +93,31 @@ public class RobotCommands {
 		return m_hood.setAngleCommand(Degrees.zero());
 	}
 
+  /**
+   * Hood and flywheel targets for a normal shot. Fixed turret mode means manual shooting: the
+   * turret no longer tracks, so the distance-based shooting maps do not apply and every shot falls
+   * back to the fixed setpoint. Both branches require only the hood and flywheel, so the condition
+   * never pulls extra subsystems away from the driver.
+   */
+  public Command hoodAndFlywheelForShot() {
+    return Commands.either(
+        hoodAndFlywheelSetpoint(),
+        hoodAndFlywheelTrackShootingParamters(),
+        m_state::isFixedTurretModeEnabled)
+        .withName("hoodAndFlywheelForShot");
+  }
+
+  public Command hoodAndFlywheelSetpoint() {
+    return Commands.parallel(
+        m_shooter.setSpeedCommand(() -> RPM.of(1800)),
+        m_hood.setAngleCommand(Degrees.of(2)))
+        .withName("hoodAndFlywheelSetpoint");
+  }
+
   public Command hoodAndFlywheelTrackShootingParamters() {
     return Commands.parallel(
         m_hood.setAngleCommand(() -> m_state.getShootingParameters().getParameters().hoodAngle()),
-        m_shooter.setSpeedCommandWithFeedForward(() -> m_state.getShootingParameters().getParameters().flywheelVelocity()))
+        m_shooter.setSpeedCommand(() -> m_state.getShootingParameters().getParameters().flywheelVelocity()))
         .withName("hoodAndFlywheelTrackShootingParamters");
   }
 
@@ -115,7 +144,7 @@ public class RobotCommands {
   }
 
   public Command shootShooterCommand() {
-    return Commands.parallel(hoodAndFlywheelTrackShootingParamters(),
+    return Commands.parallel(hoodAndFlywheelForShot(),
         m_state.setShooterStateCommand(ShooterState.kShoot));
   }
 
@@ -184,13 +213,29 @@ public class RobotCommands {
   }
 
   public Command prepareShoot() {
-    return Commands.parallel(hoodAndFlywheelTrackShootingParamters(), shakeIntake())
+    return Commands.parallel(hoodAndFlywheelForShot(), shakeIntake())
         .withInterruptBehavior(InterruptionBehavior.kCancelSelf).withName("prepareShoot");
   }
 
   public Command feedFuel() {
     return Commands.parallel(m_feeder.runForward(), m_indexer.runForward())
         .withName("feedFuel");
+  }
+
+  /**
+   * Fires balls at a fixed flywheel speed, turret angle, and hood angle so shot spread can be
+   * characterized. Each setting is tunable under {@code /Tuning/ShotSpread/*}.
+   */
+  public Command shotSpreadCharacterization() {
+    return Commands.parallel(
+        m_shooter.setSpeedCommand(() -> RPM.of(m_shotSpreadFlywheelRPM.get())),
+        m_turret.setAngleCommand(() -> Degrees.of(m_shotSpreadTurretDegrees.get())),
+        m_hood.setAngleCommand(() -> Degrees.of(m_shotSpreadHoodDegrees.get())),
+        Commands.waitUntil(() -> m_shooter.isNearSetpointTrigger().getAsBoolean()
+            && m_turret.isNearSetpointTrigger().getAsBoolean()
+            && m_hood.isNearSetpointTrigger().getAsBoolean())
+            .andThen(feedFuel()))
+        .withName("shotSpreadCharacterization");
   }
 
   public Command defense() {
@@ -214,8 +259,7 @@ public class RobotCommands {
   }
 
   public Command setPointShoot() {
-    return Commands.parallel(
-        m_shooter.setSpeedCommandWithFeedForward(() -> RPM.of(1800)), m_hood.setAngleCommand(Degrees.of(2)))
+    return hoodAndFlywheelSetpoint()
         .withInterruptBehavior(InterruptionBehavior.kCancelSelf).withName("setPointShoot");
   }
 
@@ -235,6 +279,10 @@ public class RobotCommands {
 
   public Command driveCommand() {
     return m_driveCommands.driveCommand().withName("driveCommand");
+  }
+
+  public Command hubOrbitDriveCommand() {
+    return m_driveCommands.hubOrbitDrive();
   }
 
   public Command zeroTurretHood() {
@@ -261,35 +309,35 @@ public class RobotCommands {
   }
 
   public Command increaseFlywheelVelocity() {
-    return Commands.runOnce(m_state.getShootingParameters()::increaseFlywheelVelocity);
+    return Commands.runOnce(m_state.getShootingParameters()::increaseFlywheelVelocity).ignoringDisable(true);
   }
 
   public Command decreaseFlywheelVelocity() {
-    return Commands.runOnce(m_state.getShootingParameters()::decreaseFlywheelVelocity);
+    return Commands.runOnce(m_state.getShootingParameters()::decreaseFlywheelVelocity).ignoringDisable(true);
   }
 
   public Command increaseHoodAngle() {
-    return Commands.runOnce(m_state.getShootingParameters()::increaseHoodAngle);
+    return Commands.runOnce(m_state.getShootingParameters()::increaseHoodAngle).ignoringDisable(true);
   }
 
   public Command decreaseHoodAngle() {
-    return Commands.runOnce(m_state.getShootingParameters()::decreaseHoodAngle);
+    return Commands.runOnce(m_state.getShootingParameters()::decreaseHoodAngle).ignoringDisable(true);
   }
 
   public Command increaseVelocityCompensation() {
-    return Commands.runOnce(m_state.getShootingParameters()::increaseVelocityCompensation);
+    return Commands.runOnce(m_state.getShootingParameters()::increaseVelocityCompensation).ignoringDisable(true);
   }
 
   public Command decreaseVelocityCompensation() {
-    return Commands.runOnce(m_state.getShootingParameters()::decreaseVelocityCompensation);
+    return Commands.runOnce(m_state.getShootingParameters()::decreaseVelocityCompensation).ignoringDisable(true);
   }
 
   public Command increaseTurretAngle() {
-    return Commands.runOnce(m_state.getShootingParameters()::increaseTurretAngle);
+    return Commands.runOnce(m_state.getShootingParameters()::increaseTurretAngle).ignoringDisable(true);
   }
 
   public Command decreaseTurretAngle() {
-    return Commands.runOnce(m_state.getShootingParameters()::decreaseTurretAngle);
+    return Commands.runOnce(m_state.getShootingParameters()::decreaseTurretAngle).ignoringDisable(true);
   }
 
   public Command driveStrightRobotRelative() {

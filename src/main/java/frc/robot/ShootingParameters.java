@@ -14,6 +14,7 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 import org.littletonrobotics.junction.Logger;
+import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
 
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Pose3d;
@@ -67,19 +68,19 @@ public class ShootingParameters {
 
   // Takes in a distance in meters and outputs an angle in radians
   private final InterpolatingDoubleTreeMap m_scoringHoodAngleMap = InterpolatingDoubleTreeMap.ofEntries(
-      Map.entry(Feet.of(4).in(Meters), Degrees.of(0).in(Radians)),
-      Map.entry(Feet.of(5).in(Meters), Degrees.of(5-2).in(Radians)),
-      Map.entry(Feet.of(6).in(Meters), Degrees.of(6.5-2).in(Radians)),
-      Map.entry(Feet.of(7).in(Meters), Degrees.of(9-2).in(Radians)),
-      Map.entry(Feet.of(8).in(Meters), Degrees.of(10-2).in(Radians)),
-      Map.entry(Feet.of(9).in(Meters), Degrees.of(10-2).in(Radians)),
-      Map.entry(Feet.of(10).in(Meters), Degrees.of(11-2).in(Radians)),
-      Map.entry(Feet.of(11).in(Meters), Degrees.of(11-2).in(Radians)),
-      Map.entry(Feet.of(12).in(Meters), Degrees.of(12-2).in(Radians)),
-      Map.entry(Feet.of(13).in(Meters), Degrees.of(12-2).in(Radians)),
-      Map.entry(Feet.of(14).in(Meters), Degrees.of(12-2).in(Radians)),
-      Map.entry(Feet.of(15).in(Meters), Degrees.of(12-2).in(Radians)),
-      Map.entry(Feet.of(16).in(Meters), Degrees.of(12-2).in(Radians))
+      Map.entry(Meters.of(1.4896).in(Meters), Degrees.of(0).in(Radians)),
+      Map.entry(Meters.of(2.0992).in(Meters), Degrees.of(0).in(Radians)),
+      Map.entry(Meters.of(2.7088).in(Meters), Degrees.of(0).in(Radians)),
+      Map.entry(Meters.of(3.3184).in(Meters), Degrees.of(0).in(Radians)),
+      Map.entry(Meters.of(3.928).in(Meters), Degrees.of(1).in(Radians)),
+      Map.entry(Meters.of(4.5376).in(Meters), Degrees.of(5).in(Radians)),
+      Map.entry(Meters.of(5.1472).in(Meters), Degrees.of(7).in(Radians)),
+      Map.entry(Meters.of(5.6806).in(Meters), Degrees.of(9.5).in(Radians)),
+      Map.entry(Meters.of(6.976).in(Meters), Degrees.of(18).in(Radians)),
+      Map.entry(Meters.of(7.5856).in(Meters), Degrees.of(22).in(Radians)),
+      Map.entry(Meters.of(8.1952).in(Meters), Degrees.of(22).in(Radians)),
+      Map.entry(Meters.of(8.8048).in(Meters), Degrees.of(22).in(Radians)),
+      Map.entry(Meters.of(9.4144).in(Meters), Degrees.of(15).in(Radians))
   );
 
   private final InterpolatingDoubleTreeMap m_feedingHoodAngleMap = InterpolatingDoubleTreeMap.ofEntries(
@@ -91,20 +92,19 @@ public class ShootingParameters {
 			Map.entry(Feet.of(48-6).in(Meters), Degrees.of(28).in(Radians)));
 
   private final InterpolatingDoubleTreeMap m_scoringFlywheelVelocityMap = InterpolatingDoubleTreeMap.ofEntries(
-      Map.entry(Feet.of(4).in(Meters), RPM.of(1450+50+25+50).in(RadiansPerSecond)),
-      Map.entry(Feet.of(5).in(Meters), RPM.of(1450+50+25+50).in(RadiansPerSecond)),
-      Map.entry(Feet.of(6).in(Meters), RPM.of(1500+50+25+50).in(RadiansPerSecond)),
-      Map.entry(Feet.of(7).in(Meters), RPM.of(1600+50+25+50).in(RadiansPerSecond)),
-      Map.entry(Feet.of(8).in(Meters), RPM.of(1600+50+25+50).in(RadiansPerSecond)),
-      Map.entry(Feet.of(9).in(Meters), RPM.of(1700+50+25+50).in(RadiansPerSecond)),
-      Map.entry(Feet.of(10).in(Meters), RPM.of(1700+50+25+50).in(RadiansPerSecond)),
-      Map.entry(Feet.of(11).in(Meters), RPM.of(1800+50+50).in(RadiansPerSecond)),
-      Map.entry(Feet.of(12).in(Meters), RPM.of(1850+25+50).in(RadiansPerSecond)),
-      Map.entry(Feet.of(13).in(Meters), RPM.of(2000+25+50).in(RadiansPerSecond)),
-      Map.entry(Feet.of(14).in(Meters), RPM.of(2050+25+50).in(RadiansPerSecond)),
-      Map.entry(Feet.of(15).in(Meters), RPM.of(2100+25+50).in(RadiansPerSecond)),
-      Map.entry(Feet.of(16).in(Meters), RPM.of(2200+25+50).in(RadiansPerSecond)),
-      Map.entry(Feet.of(25).in(Meters), RPM.of(2600+25+50).in(RadiansPerSecond)) //
+      Map.entry(Meters.of(1.4896).in(Meters), RPM.of(1800).in(RadiansPerSecond)),
+      Map.entry(Meters.of(2.0992).in(Meters), RPM.of(2080).in(RadiansPerSecond)),
+      Map.entry(Meters.of(2.7088).in(Meters), RPM.of(2180).in(RadiansPerSecond)),
+      Map.entry(Meters.of(3.3184).in(Meters), RPM.of(2230).in(RadiansPerSecond)),
+      Map.entry(Meters.of(3.928).in(Meters), RPM.of(2450).in(RadiansPerSecond)),
+      Map.entry(Meters.of(4.5376).in(Meters), RPM.of(2400).in(RadiansPerSecond)),
+      Map.entry(Meters.of(5.1472).in(Meters), RPM.of(2475).in(RadiansPerSecond)),
+      Map.entry(Meters.of(5.6806).in(Meters), RPM.of(2455).in(RadiansPerSecond)),
+      Map.entry(Meters.of(6.976).in(Meters), RPM.of(2595).in(RadiansPerSecond)),
+      Map.entry(Meters.of(7.5856).in(Meters), RPM.of(2675).in(RadiansPerSecond)),
+      Map.entry(Meters.of(8.1952).in(Meters), RPM.of(2825).in(RadiansPerSecond)),
+      Map.entry(Meters.of(8.8048).in(Meters), RPM.of(2925).in(RadiansPerSecond)),
+      Map.entry(Meters.of(9.4144).in(Meters), RPM.of(3125).in(RadiansPerSecond))
   );
 
   private final InterpolatingDoubleTreeMap m_feedingFlywheelVelocityMap = InterpolatingDoubleTreeMap.ofEntries(
@@ -129,6 +129,14 @@ public class ShootingParameters {
 
   private Translation2d m_target = FieldConstants.getHubPosition2d();
   private final Watchdawg m_watchdog = new Watchdawg(getClass());
+
+  /**
+   * When set, the target and mode are forced to the hub and the scoring maps every loop, overriding
+   * whatever any {@code setTargetCommand} has asked for. Use it to keep shooting at the hub from
+   * anywhere on the field instead of falling back to passing.
+   */
+  private final LoggedNetworkBoolean m_forceHubTargetingToggle = new LoggedNetworkBoolean(
+      "Toggles/ForceHubTargeting", false);
 
   public record Parameters(
       Angle turretAngle, Angle hoodAngle, AngularVelocity flywheelVelocity, boolean noShot) {
@@ -194,6 +202,12 @@ public class ShootingParameters {
   public void periodic() {
     m_watchdog.start();
 
+    // Re-applied every loop so it wins over any setTargetCommand that is still running.
+    if (isForceHubTargetingEnabled()) {
+      m_target = FieldConstants.getHubPosition2d();
+      m_mode = ShootingParametersMode.kShoot;
+    }
+
     final InterpolatingDoubleTreeMap tofMap = m_mode == ShootingParametersMode.kPass ? m_feedingTimeOfFlightMap
         : m_scoringTimeOfFlightMap;
     final InterpolatingDoubleTreeMap hoodAngleMap = m_mode == ShootingParametersMode.kPass ? m_feedingHoodAngleMap
@@ -244,6 +258,7 @@ public class ShootingParameters {
     Logger.recordOutput("ShootingParameters/shooterRPMMultiplier", m_flywheelVelocityModifier);
 		Logger.recordOutput("ShootingParameters/turretAngleAdjustment", m_turretAngleModifier.in(Degrees));
     Logger.recordOutput("ShootingParameters/mode", m_mode);
+    Logger.recordOutput("ShootingParameters/forceHubTargeting", isForceHubTargetingEnabled());
 
     m_watchdog.end("periodic");
   }
@@ -306,6 +321,18 @@ public class ShootingParameters {
 		return m_mode;
 	}
 
+  public boolean isForceHubTargetingEnabled() {
+    return m_forceHubTargetingToggle.get();
+  }
+
+  public void setForceHubTargetingEnabled(boolean enabled) {
+    m_forceHubTargetingToggle.set(enabled);
+  }
+
+  public Command setForceHubTargetingEnabledCommand(boolean enabled) {
+    return Commands.runOnce(() -> setForceHubTargetingEnabled(enabled)).ignoringDisable(true);
+  }
+
   public Command setTargetCommand(Translation2d target) {
     return Commands.runOnce(() -> setTarget(target)).ignoringDisable(true);
   }
@@ -315,6 +342,6 @@ public class ShootingParameters {
   }
 
   public Command setTargetCommand(Supplier<Translation2d> target, ShootingParametersMode mode) {
-    return Commands.run(() -> setTarget(target.get(), mode));
+    return Commands.run(() -> setTarget(target.get(), mode)).ignoringDisable(true);
   }
 }

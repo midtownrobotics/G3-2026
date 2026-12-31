@@ -20,6 +20,8 @@ import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
 import frc.lib.LoggedTunableNumber;
 import frc.lib.Watchdawg;
+import frc.robot.LoopToggles;
+import frc.robot.LoopToggles.LoopToggle;
 
 public class IntakePivot extends SubsystemBase {
   private final IntakePivotIO m_io;
@@ -30,8 +32,16 @@ public class IntakePivot extends SubsystemBase {
       AlertType.kWarning);
   private final Alert m_stallAlert = new Alert("IntakePivot stalling", AlertType.kWarning);
   private final Watchdawg m_watchdog;
+  private final LoopToggle m_loopEnabled = LoopToggles.create("IntakePivot");
 
   private final LoggedTunableNumber m_setpointAngle = new LoggedTunableNumber("IntakePivot/SetpointAngleDegrees", 0);
+
+  /**
+   * Latest polled value of {@link #m_setpointAngle}. Polled from {@link #periodic()}, so the
+   * dashboard value is picked up every loop whether or not the tuning command happens to be running,
+   * and the value the tuning command uses is logged.
+   */
+  private Angle m_tuningSetpoint = Degrees.zero();
 
   public IntakePivot(IntakePivotIO io) {
     m_io = io;
@@ -43,12 +53,20 @@ public class IntakePivot extends SubsystemBase {
 
   @Override
   public void periodic() {
+    if (!m_loopEnabled.get()) {
+      return;
+    }
+
     m_watchdog.start();
 
     m_io.updateInputs(m_inputs);
     Logger.processInputs("IntakePivot", m_inputs);
 
+    LoggedTunableNumber.ifChanged(
+        hashCode(), values -> m_tuningSetpoint = Degrees.of(values[0]), m_setpointAngle);
+
     Logger.recordOutput("IntakePivot/currentSpike", getIsCurrentSpiking());
+    Logger.recordOutput("IntakePivot/tuningSetpoint", m_tuningSetpoint);
 
     boolean highCurrent = m_inputs.statorCurrent.gt(Amps.of(68));
 
@@ -71,7 +89,7 @@ public class IntakePivot extends SubsystemBase {
   }
 
   public Command tuningMode() {
-    return run(() -> m_io.setPosition(Degrees.of(m_setpointAngle.getAsDouble())));
+    return run(() -> m_io.setPosition(m_tuningSetpoint)).withName("intakePivotTuningMode");
   }
 
   public Angle getAngle() {
