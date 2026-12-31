@@ -127,11 +127,6 @@ public class RobotCommands {
         .withName("autoAimForTeleop");
   }
 
-  public Command autoAimWithDrivetrainForAutonomous() {
-    return m_driveCommands.rotateRobotForAutonomous(() -> m_state.getShootingParameters().getTargetRobotRotation())
-        .withName("autoAimForAutonomous");
-  }
-
   public Command revShooterCommand() {
     return Commands.parallel(hoodAndFlywheelTrackShootingParamters(),
         m_state.setShooterStateCommand(ShooterState.kRev));

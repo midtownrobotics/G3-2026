@@ -12,11 +12,8 @@ import org.littletonrobotics.junction.Logger;
 
 import com.ctre.phoenix6.SignalLogger;
 
-import choreo.trajectory.SwerveSample;
-
 import org.wpilib.hardware.hal.HAL;
 import org.wpilib.math.linalg.Matrix;
-import org.wpilib.math.controller.PIDController;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation2d;
@@ -78,10 +75,6 @@ public class Drive extends SubsystemBase {
   private final LoopToggle m_loopEnabled = LoopToggles.create("Drive");
 
   private final SwerveModulePosition[] moduleDeltas = new SwerveModulePosition[4];
-
-  private final PIDController m_pathXController = new PIDController(7, 0, 0);
-  private final PIDController m_pathYController = new PIDController(7, 0, 0);
-  private final PIDController m_pathThetaController = new PIDController(6, 0, 0);
 
   public Drive(
       GyroIO gyroIO,
@@ -212,28 +205,6 @@ public class Drive extends SubsystemBase {
     }
 
     Logger.recordOutput("SwerveStates/SetpointsOptimized", setpointStates);
-  }
-
-  public void followPath(SwerveSample sample) {
-    m_pathThetaController.enableContinuousInput(-Math.PI, Math.PI);
-
-    var pose = getPose();
-    var targetPose = sample.getPose();
-
-    var targetSpeeds = sample.getChassisVelocities();
-    targetSpeeds.vx += m_pathXController.calculate(pose.getX(), sample.x);
-    targetSpeeds.vy += m_pathYController.calculate(pose.getY(), sample.y);
-    targetSpeeds.omega += m_pathThetaController.calculate(pose.getRotation().getRadians(),
-        sample.heading);
-
-    Logger.recordOutput("Drive/PathFollower/TargetPose", targetPose);
-    Logger.recordOutput("Drive/PathFollower/Error/X", targetPose.getMeasureX().minus(pose.getMeasureX()));
-    Logger.recordOutput("Drive/PathFollower/Error/Y", targetPose.getMeasureY().minus(pose.getMeasureY()));
-    Logger.recordOutput("Drive/PathFollower/Error/Rotation",
-        targetPose.getRotation().minus(pose.getRotation()).getMeasure());
-
-    ChassisVelocities robotRelativeSpeeds = targetSpeeds.toRobotRelative(pose.getRotation());
-    runVelocity(robotRelativeSpeeds);
   }
 
   public void runCharacterization(double output) {

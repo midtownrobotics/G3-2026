@@ -113,10 +113,6 @@ public class DriveCommands {
         }, m_drive);
   }
 
-  protected Command rotateRobotForAutonomous(Supplier<Rotation2d> rotation) {
-    return rotateRobot(rotation);
-  }
-
   private boolean isShooting() {
     return m_state.getShooterState() == ShooterState.kShoot && !isFeeding();
   }

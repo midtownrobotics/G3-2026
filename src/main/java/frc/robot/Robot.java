@@ -1,13 +1,11 @@
 package frc.robot;
 
 import static org.wpilib.units.Units.Degrees;
-import static org.wpilib.units.Units.Feet;
 import static org.wpilib.units.Units.Inches;
 import static org.wpilib.units.Units.Seconds;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
-import java.util.Set;
 
 import org.littletonrobotics.junction.LoggedRobot;
 import org.littletonrobotics.junction.Logger;
@@ -19,20 +17,13 @@ import org.littletonrobotics.junction.wpilog.WPILOGWriter;
 
 import com.ctre.phoenix6.SignalLogger;
 
-import choreo.auto.AutoChooser;
-import choreo.auto.AutoFactory;
 import org.wpilib.math.filter.Debouncer.DebounceType;
-import org.wpilib.math.geometry.Pose2d;
-import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Rotation3d;
 import org.wpilib.math.geometry.Transform3d;
 import org.wpilib.math.geometry.Translation3d;
-import org.wpilib.units.measure.Distance;
 import org.wpilib.driverstation.DriverStation;
-import org.wpilib.driverstation.Alliance;
 import org.wpilib.system.RobotController;
 import frc.lib.tuning.Dashboard;
-import org.wpilib.command2.Command;
 import org.wpilib.command2.CommandScheduler;
 import org.wpilib.command2.Commands;
 import org.wpilib.command2.button.RobotModeTriggers;
@@ -84,7 +75,6 @@ import frc.robot.subsystems.shooter.TurretIOSim;
 import frc.robot.subsystems.shooter.TurretIOTalonFX;
 
 public class Robot extends LoggedRobot {
-  private Command m_autonomousCommand;
   private final Controls m_controls;
   private final TrimControls m_trimControls;
 
@@ -101,10 +91,6 @@ public class Robot extends LoggedRobot {
   private final Turret m_turret;
   private final Flywheel m_shooter;
   private final Hood m_hood;
-
-  private final AutoFactory m_autoFactory;
-  private final AutoRoutines m_autoRoutines;
-  private final AutoChooser m_autoChooser;
 
   private final Feeder m_feeder;
   private final Indexer m_indexer;
@@ -267,13 +253,6 @@ public class Robot extends LoggedRobot {
 
 		Dashboard.putData("Vision/setToMainFieldPipeline", Commands.runOnce(() -> {m_vision.setPipelinesToIndex(0); }).ignoringDisable(true).withName("setToMainFieldPipeline"));
 
-    m_autoFactory = new AutoFactory(m_drive::getPose, m_drive::resetPose, m_drive::followPath, true, m_drive);
-
-    m_autoRoutines = new AutoRoutines(m_autoFactory, m_robotCommands, m_drive);
-    m_autoChooser = new AutoChooser("Do Nothing");
-
-    generateAutoChooser();
-
     m_hood.setDefaultCommand(m_hood.setAngleCommand(Degrees.zero()).withName("hoodDefaultStow"));
 
     m_turret.setDefaultCommand(m_robotCommands.turretTrackShootingParameters());
@@ -338,20 +317,6 @@ public class Robot extends LoggedRobot {
     Dashboard.putData("TuningModes/ShotSpreadCharacterization", m_robotCommands.shotSpreadCharacterization());
   }
 
-  private void generateAutoChooser() {
-    m_autoChooser.addRoutine("Madtown Left", m_autoRoutines::MadtownLeft);
-    m_autoChooser.addRoutine("Madtown Right", m_autoRoutines::MadtownRight);
-    m_autoChooser.addRoutine("Hub Swipe Left", m_autoRoutines::HubSwipeLeft);
-    m_autoChooser.addRoutine("Hub Swipe Right", m_autoRoutines::HubSwipeRight);
-    m_autoChooser.addRoutine("1002 Left", m_autoRoutines::copy1002left);
-    m_autoChooser.addRoutine("1002 Right", m_autoRoutines::copy1002right);
-		m_autoChooser.addRoutine("Match 13 Depot", m_autoRoutines::match13Depot);
-		m_autoChooser.addRoutine("Right Hub Clean Up", m_autoRoutines::rightHubCleanUp);
-
-    Dashboard.putData("Auto Chooser", m_autoChooser);
-    RobotModeTriggers.autonomous().whileTrue(m_autoChooser.selectedCommandScheduler());
-  }
-
   public void configureBindings() {
 
     new Trigger(m_hubOrbitDriveToggle::get).whileTrue(m_robotCommands.hubOrbitDriveCommand());
@@ -404,27 +369,7 @@ public class Robot extends LoggedRobot {
 
     m_controls.toggleShootOnTheMove()
         .onTrue(m_state.setShootOnTheMoveEnabledCommand(() -> !m_state.isShootOnTheMoveEnabled()));
-
-		m_controls.wallAndBulldoze().whileTrue(
-			Commands.defer(() -> {
-				Distance yOffset = Constants.kRobotWidthWithBumpers.div(2).plus(Feet.of(1));
-        Pose2d current = m_drive.getPose();
-				Distance nearestY = current.getMeasureY().lt(FieldConstants.getHubPosition2d().getMeasureY()) ? yOffset : FieldConstants.kFieldWidth.minus(yOffset);
-				Rotation2d angle = org.wpilib.driverstation.MatchState.getAlliance().orElseGet(() -> Alliance.BLUE).equals(Alliance.BLUE) ? Rotation2d.fromDegrees(180): Rotation2d.fromDegrees(0);
-				return Commands.parallel(
-					Commands.sequence(
-            m_autoRoutines.driveToPose(
-                new Pose2d(current.getX(), current.getY(), angle)),
-								            m_autoRoutines.driveToPose(
-                new Pose2d(current.getMeasureX(), nearestY,  angle)),
-								  m_autoRoutines.driveToPose(
-                new Pose2d(FieldConstants.getHubPosition2d().getMeasureX(), nearestY, angle))
-					),
-					m_robotCommands.haltTurretAndHoodMovement(),
-					m_robotCommands.reverseIntake()
-				);
-			}, Set.of(m_drive, m_hood, m_turret, m_intakePivot, m_intakeRoller)));
-		}
+  }
 
   public void configureTrimControlBindings(TrimControls controls) {
     controls.increaseFlywheelVelocity().onTrue(m_robotCommands.increaseFlywheelVelocity());
@@ -512,13 +457,6 @@ public class Robot extends LoggedRobot {
     Logger.recordOutput("Watchdog/_Summary/commandExecuteOverhead", commandExecuteOverhead);
 
     Logger.recordOutput("Watchdog/_Summary/unaccounted", robotPeriodicTotal - laps);
-  }
-
-  @Override
-  public void teleopStart() {
-    if (m_autonomousCommand != null) {
-      m_autonomousCommand.cancel();
-    }
   }
 
   @Override
