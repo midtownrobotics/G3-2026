@@ -4,7 +4,8 @@ import static org.wpilib.units.Units.Meters;
 
 import java.io.IOException;
 
-import frc.lib.tuning.LoggedBoolean;
+import org.wpilib.tunable.TunableBoolean;
+import org.wpilib.tunable.Tunables;
 
 import org.wpilib.fields.Field;
 import org.wpilib.fields.Fields;
@@ -35,7 +36,7 @@ public class FieldConstants {
     return field;
   }
 
-  private static final LoggedBoolean kTagWallMode = new LoggedBoolean("Toggles/TagWallMode", false);
+  private static final TunableBoolean kTagWallMode = Tunables.addBoolean("Toggles/TagWallMode", false);
 
   private static final Alert kTagWallLayoutAlert = new Alert(
       "Tag wall layout (deploy/apriltag/tagwall.json) failed to load; falling back to the field layout.",

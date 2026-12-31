@@ -12,7 +12,8 @@ import java.util.Set;
 import org.littletonrobotics.junction.LoggedRobot;
 import org.littletonrobotics.junction.Logger;
 import frc.lib.tuning.DashboardChooser;
-import frc.lib.tuning.LoggedBoolean;
+import org.wpilib.tunable.TunableBoolean;
+import org.wpilib.tunable.Tunables;
 import org.littletonrobotics.junction.networktables.NT4Publisher;
 import org.littletonrobotics.junction.wpilog.WPILOGWriter;
 
@@ -92,7 +93,7 @@ public class Robot extends LoggedRobot {
   @SuppressWarnings("unused")
   private final VisionCalibration m_visionCalibration;
 
-  private final LoggedBoolean m_hubOrbitDriveToggle = new LoggedBoolean("Toggles/HubOrbitDrive", false);
+  private final TunableBoolean m_hubOrbitDriveToggle = Tunables.addBoolean("Toggles/HubOrbitDrive", false);
 
   private final IntakePivot m_intakePivot;
   private final IntakeRoller m_intakeRoller;

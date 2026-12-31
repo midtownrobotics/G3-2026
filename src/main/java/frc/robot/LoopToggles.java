@@ -6,7 +6,8 @@ import java.util.List;
 import java.util.Map;
 
 import org.littletonrobotics.junction.Logger;
-import frc.lib.tuning.LoggedBoolean;
+import org.wpilib.tunable.TunableBoolean;
+import org.wpilib.tunable.Tunables;
 
 import org.wpilib.util.Alert;
 import org.wpilib.util.Alert.Level;
@@ -19,12 +20,12 @@ public final class LoopToggles {
 
   public static final class LoopToggle {
     private final String m_name;
-    private final LoggedBoolean m_nt;
+    private final TunableBoolean m_nt;
     private boolean m_latched = true;
 
     private LoopToggle(String name) {
       m_name = name;
-      m_nt = new LoggedBoolean("Toggles/Enabled/" + name, true);
+      m_nt = Tunables.addBoolean("Toggles/Enabled/" + name, true);
     }
 
     public boolean get() {

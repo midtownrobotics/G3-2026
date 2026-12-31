@@ -6,7 +6,8 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import org.littletonrobotics.junction.Logger;
-import frc.lib.tuning.LoggedBoolean;
+import org.wpilib.tunable.TunableBoolean;
+import org.wpilib.tunable.Tunables;
 import org.photonvision.simulation.VisionSystemSim;
 
 import org.wpilib.fields.Field;
@@ -40,7 +41,7 @@ public class Vision extends SubsystemBase {
   private final LoopToggle m_loopEnabled = LoopToggles.create("Vision");
   private final TimeInterpolatableBuffer<Pose2d> m_acceptedObservations;
 
-  private final LoggedBoolean m_enableVisionObservations = new LoggedBoolean(
+  private final TunableBoolean m_enableVisionObservations = Tunables.addBoolean(
       "Toggles/UseVisionObservations", true);
 
   private boolean m_hasVisionUpdate;
@@ -126,6 +127,7 @@ public class Vision extends SubsystemBase {
       }
     }
 
+    Logger.recordOutput("Vision/visionObservationsEnabled", areVisionObservationsEnabled());
     Logger.recordOutput("Vision/hasVisionUpdate", m_hasVisionUpdate);
     Logger.recordOutput("Vision/hasAcceptedVisionUpdate", m_hasAcceptedVisionUpdate);
     Logger.recordOutput("Vision/hasRecentAcceptedVision", hasRecentAcceptedVision());

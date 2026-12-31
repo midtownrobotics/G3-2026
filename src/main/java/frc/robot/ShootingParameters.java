@@ -14,7 +14,8 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 import org.littletonrobotics.junction.Logger;
-import frc.lib.tuning.LoggedBoolean;
+import org.wpilib.tunable.TunableBoolean;
+import org.wpilib.tunable.Tunables;
 
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Pose3d;
@@ -126,7 +127,7 @@ public class ShootingParameters {
   private Translation2d m_target = FieldConstants.getHubPosition2d();
   private final Watchdawg m_watchdog = new Watchdawg(getClass());
 
-  private final LoggedBoolean m_forceHubTargetingToggle = new LoggedBoolean(
+  private final TunableBoolean m_forceHubTargetingToggle = Tunables.addBoolean(
       "Toggles/ForceHubTargeting", false);
 
   public record Parameters(

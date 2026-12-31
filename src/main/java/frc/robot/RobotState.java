@@ -9,7 +9,8 @@ import static org.wpilib.units.Units.RadiansPerSecond;
 import java.util.function.BooleanSupplier;
 
 import org.littletonrobotics.junction.Logger;
-import frc.lib.tuning.LoggedBoolean;
+import org.wpilib.tunable.TunableBoolean;
+import org.wpilib.tunable.Tunables;
 
 import org.wpilib.math.filter.Debouncer.DebounceType;
 import org.wpilib.math.geometry.Pose2d;
@@ -67,10 +68,10 @@ public class RobotState {
 
   private final Watchdawg m_watchdog = new Watchdawg(RobotState.class);
 
-  private final LoggedBoolean m_fixedTurretModeToggle = new LoggedBoolean("Toggles/FixedTurretMode",
+  private final TunableBoolean m_fixedTurretModeToggle = Tunables.addBoolean("Toggles/FixedTurretMode",
       false);
-  private final LoggedBoolean m_shootOnTheMoveToggle = new LoggedBoolean("Toggles/ShootOnTheMove", true);
-  private final LoggedBoolean m_autoAimToggle = new LoggedBoolean("Toggles/AutoAim", false);
+  private final TunableBoolean m_shootOnTheMoveToggle = Tunables.addBoolean("Toggles/ShootOnTheMove", true);
+  private final TunableBoolean m_autoAimToggle = Tunables.addBoolean("Toggles/AutoAim", false);
 
   public enum ShooterState {
     kIdle,

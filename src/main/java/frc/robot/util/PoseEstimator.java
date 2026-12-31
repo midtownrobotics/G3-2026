@@ -6,7 +6,8 @@ import java.util.NoSuchElementException;
 import java.util.Optional;
 
 import org.littletonrobotics.junction.Logger;
-import frc.lib.tuning.LoggedBoolean;
+import org.wpilib.tunable.TunableBoolean;
+import org.wpilib.tunable.Tunables;
 
 import org.wpilib.math.util.MathUtil;
 import org.wpilib.math.linalg.Matrix;
@@ -39,10 +40,10 @@ public class PoseEstimator {
   private final TimeInterpolatableBuffer<Pose2d> poseBuffer = TimeInterpolatableBuffer.createBuffer(kPoseBufferSizeSec);
   private final Matrix<N3, N1> qStdDevs = new Matrix<>(Nat.N3(), Nat.N1());
 
-  private final LoggedBoolean m_tiltCompensationEnabled = new LoggedBoolean(
+  private final TunableBoolean m_tiltCompensationEnabled = Tunables.addBoolean(
       "Toggles/OdometryTiltCompensation", false);
 
-	private static LoggedBoolean m_wallClampEnabled = new LoggedBoolean(
+	private static TunableBoolean m_wallClampEnabled = Tunables.addBoolean(
       "Toggles/WallClamp", true);
 
   private final SwerveDriveKinematics kinematics;
