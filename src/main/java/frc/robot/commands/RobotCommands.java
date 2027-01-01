@@ -1,16 +1,16 @@
 package frc.robot.commands;
 
-import static edu.wpi.first.units.Units.Degrees;
-import static edu.wpi.first.units.Units.RPM;
-import static edu.wpi.first.units.Units.Seconds;
-import static edu.wpi.first.units.Units.Volts;
+import static org.wpilib.units.Units.Degrees;
+import static org.wpilib.units.Units.RPM;
+import static org.wpilib.units.Units.Seconds;
+import static org.wpilib.units.Units.Volts;
 
 import java.util.function.Supplier;
 
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Command.InterruptionBehavior;
-import edu.wpi.first.wpilibj2.command.Commands;
+import org.wpilib.tunable.Tunables;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Command.InterruptionBehavior;
+import org.wpilib.command2.Commands;
 import frc.lib.LoggedTunableNumber;
 import frc.robot.RobotState;
 import frc.robot.RobotState.ShooterState;
@@ -67,8 +67,8 @@ public class RobotCommands {
     m_driveCommands = new DriveCommands(drive, controls::getDriveLeft, controls::getDriveForward,
         controls::getDriveRotation, m_state);
 
-    SmartDashboard.putData("MissingShort", increaseHoodAngle());
-    SmartDashboard.putData("MissingLong", decreaseHoodAngle());
+    Tunables.publish("MissingShort", increaseHoodAngle());
+    Tunables.publish("MissingLong", decreaseHoodAngle());
 
   }
 
@@ -78,7 +78,7 @@ public class RobotCommands {
             Commands.either(autoAimWithDrivetrainForTeleop(), driveCommand(),
                 m_state::isAutoAimAndFixedTurretModeEnabled),
             hoodAndFlywheelForShot(), runIntake())
-        .withInterruptBehavior(InterruptionBehavior.kCancelSelf).withName("snowBlow");
+        .withInterruptBehavior(InterruptionBehavior.CANCEL_SELF).withName("snowBlow");
   }
 
   public Command autoAimAndPrepareShootTeleop() {
@@ -93,12 +93,6 @@ public class RobotCommands {
 		return m_hood.setAngleCommand(Degrees.zero());
 	}
 
-  /**
-   * Hood and flywheel targets for a normal shot. Fixed turret mode means manual shooting: the
-   * turret no longer tracks, so the distance-based shooting maps do not apply and every shot falls
-   * back to the fixed setpoint. Both branches require only the hood and flywheel, so the condition
-   * never pulls extra subsystems away from the driver.
-   */
   public Command hoodAndFlywheelForShot() {
     return Commands.either(
         hoodAndFlywheelSetpoint(),
@@ -133,11 +127,6 @@ public class RobotCommands {
         .withName("autoAimForTeleop");
   }
 
-  public Command autoAimWithDrivetrainForAutonomous() {
-    return m_driveCommands.rotateRobotForAutonomous(() -> m_state.getShootingParameters().getTargetRobotRotation())
-        .withName("autoAimForAutonomous");
-  }
-
   public Command revShooterCommand() {
     return Commands.parallel(hoodAndFlywheelTrackShootingParamters(),
         m_state.setShooterStateCommand(ShooterState.kRev));
@@ -168,13 +157,13 @@ public class RobotCommands {
   public Command runIntake() {
     return Commands.parallel(
         m_intakePivot.intake(),
-        m_intakeRoller.intake()).withInterruptBehavior(InterruptionBehavior.kCancelSelf).withName("runIntake");
+        m_intakeRoller.intake()).withInterruptBehavior(InterruptionBehavior.CANCEL_SELF).withName("runIntake");
   }
 
   public Command reverseIntake() {
     return Commands.parallel(
         m_intakePivot.intake(),
-        m_intakeRoller.reverseIntake()).withInterruptBehavior(InterruptionBehavior.kCancelSelf)
+        m_intakeRoller.reverseIntake()).withInterruptBehavior(InterruptionBehavior.CANCEL_SELF)
         .withName("reverseIntake");
   }
 
@@ -182,39 +171,39 @@ public class RobotCommands {
     return Commands.parallel(
         m_intakePivot.intake(),
         m_intakeRoller.stop())
-        .withInterruptBehavior(InterruptionBehavior.kCancelSelf).withName("intakeDownNoRollers");
+        .withInterruptBehavior(InterruptionBehavior.CANCEL_SELF).withName("intakeDownNoRollers");
   }
 
   public Command stowIntake() {
     return Commands.parallel(m_intakePivot.stow(), m_intakeRoller.stow())
-        .withInterruptBehavior(InterruptionBehavior.kCancelSelf).withName("stowIntake");
+        .withInterruptBehavior(InterruptionBehavior.CANCEL_SELF).withName("stowIntake");
   }
 
   public Command idle() {
     return Commands
         .parallel(m_shooter.stop(), m_feeder.stop(), stowIntake(), m_state.setShooterStateCommand(ShooterState.kIdle))
-        .withInterruptBehavior(InterruptionBehavior.kCancelSelf).withName("idle");
+        .withInterruptBehavior(InterruptionBehavior.CANCEL_SELF).withName("idle");
   }
 
   public Command stowIntakeAndHaltTurretMovement() {
     return Commands.parallel(idle(), m_turret.stop(), zeroTurretHood().andThen(stowHood()))
         .withTimeout(Seconds.of(0.5))
-        .withInterruptBehavior(InterruptionBehavior.kCancelIncoming).withName("stowIntakeAndHaltTurretMovement");
+        .withInterruptBehavior(InterruptionBehavior.CANCEL_INCOMING).withName("stowIntakeAndHaltTurretMovement");
   }
 
   public Command haltTurretAndHoodMovement() {
-    return Commands.parallel(m_turret.stop(), stowHood()).withInterruptBehavior(InterruptionBehavior.kCancelSelf);
+    return Commands.parallel(m_turret.stop(), stowHood()).withInterruptBehavior(InterruptionBehavior.CANCEL_SELF);
   }
 
   public Command fill() {
     return Commands
         .parallel(m_shooter.stop(), m_turret.stop(), m_feeder.stop(), runIntake(), stowHood(), m_state.setShooterStateCommand(ShooterState.kIdle))
-        .withInterruptBehavior(InterruptionBehavior.kCancelSelf).withName("fill");
+        .withInterruptBehavior(InterruptionBehavior.CANCEL_SELF).withName("fill");
   }
 
   public Command prepareShoot() {
     return Commands.parallel(hoodAndFlywheelForShot(), shakeIntake())
-        .withInterruptBehavior(InterruptionBehavior.kCancelSelf).withName("prepareShoot");
+        .withInterruptBehavior(InterruptionBehavior.CANCEL_SELF).withName("prepareShoot");
   }
 
   public Command feedFuel() {
@@ -222,10 +211,6 @@ public class RobotCommands {
         .withName("feedFuel");
   }
 
-  /**
-   * Fires balls at a fixed flywheel speed, turret angle, and hood angle so shot spread can be
-   * characterized. Each setting is tunable under {@code /Tuning/ShotSpread/*}.
-   */
   public Command shotSpreadCharacterization() {
     return Commands.parallel(
         m_shooter.setSpeedCommand(() -> RPM.of(m_shotSpreadFlywheelRPM.get())),
@@ -260,13 +245,13 @@ public class RobotCommands {
 
   public Command setPointShoot() {
     return hoodAndFlywheelSetpoint()
-        .withInterruptBehavior(InterruptionBehavior.kCancelSelf).withName("setPointShoot");
+        .withInterruptBehavior(InterruptionBehavior.CANCEL_SELF).withName("setPointShoot");
   }
 
   public Command fullFieldFeedShoot() {
     return Commands.parallel(
         m_shooter.setSpeedCommand(RPM.of(2600)), m_hood.setAngleCommand(Degrees.of(25)))
-        .withInterruptBehavior(InterruptionBehavior.kCancelSelf).withName("fullFieldFeedShoot");
+        .withInterruptBehavior(InterruptionBehavior.CANCEL_SELF).withName("fullFieldFeedShoot");
   }
 
   public Command turretTrackShootingParameters() {

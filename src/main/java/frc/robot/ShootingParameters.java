@@ -1,34 +1,35 @@
 package frc.robot;
 
-import static edu.wpi.first.units.Units.Degrees;
-import static edu.wpi.first.units.Units.Feet;
-import static edu.wpi.first.units.Units.Meters;
-import static edu.wpi.first.units.Units.RPM;
-import static edu.wpi.first.units.Units.Radians;
-import static edu.wpi.first.units.Units.RadiansPerSecond;
-import static edu.wpi.first.units.Units.Rotations;
-import static edu.wpi.first.units.Units.Seconds;
+import static org.wpilib.units.Units.Degrees;
+import static org.wpilib.units.Units.Feet;
+import static org.wpilib.units.Units.Meters;
+import static org.wpilib.units.Units.RPM;
+import static org.wpilib.units.Units.Radians;
+import static org.wpilib.units.Units.RadiansPerSecond;
+import static org.wpilib.units.Units.Rotations;
+import static org.wpilib.units.Units.Seconds;
 
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 
 import org.littletonrobotics.junction.Logger;
-import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
+import org.wpilib.tunable.TunableBoolean;
+import org.wpilib.tunable.Tunables;
 
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.geometry.Translation2d;
-import edu.wpi.first.math.geometry.Translation3d;
-import edu.wpi.first.math.interpolation.InterpolatingDoubleTreeMap;
-import edu.wpi.first.math.kinematics.ChassisSpeeds;
-import edu.wpi.first.units.measure.Angle;
-import edu.wpi.first.units.measure.AngularVelocity;
-import edu.wpi.first.units.measure.Distance;
-import edu.wpi.first.units.measure.Time;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Commands;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.math.geometry.Translation3d;
+import org.wpilib.math.interpolation.InterpolatingDoubleTreeMap;
+import org.wpilib.math.kinematics.ChassisVelocities;
+import org.wpilib.units.measure.Angle;
+import org.wpilib.units.measure.AngularVelocity;
+import org.wpilib.units.measure.Distance;
+import org.wpilib.units.measure.Time;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
 import frc.lib.GeometryUtil;
 import frc.lib.Watchdawg;
 import frc.robot.constants.FieldConstants;
@@ -48,15 +49,12 @@ public class ShootingParameters {
     kShoot
   }
 
-  // Takes in a distance in meters and outputs a time in seconds
   private final InterpolatingDoubleTreeMap m_scoringTimeOfFlightMap = InterpolatingDoubleTreeMap.ofEntries(
       Map.entry(Feet.of(6.7).in(Meters), 0.9),
       Map.entry(Feet.of(10.4).in(Meters), 1.4),
       Map.entry(Feet.of(15.2).in(Meters), 1.4),
       Map.entry(Feet.of(20).in(Meters), 1.6)
-  // Map.entry(Feet.of(5).in(Meters), 0.7),
-  // Map.entry(Feet.of(10).in(Meters), 1.0),
-  // Map.entry(Feet.of(20).in(Meters), 1.5));
+
   );
 
   private final InterpolatingDoubleTreeMap m_feedingTimeOfFlightMap = InterpolatingDoubleTreeMap.ofEntries(
@@ -66,7 +64,6 @@ public class ShootingParameters {
       Map.entry(Feet.of(10).in(Meters), 0.3),
       Map.entry(Feet.of(20).in(Meters), 0.3));
 
-  // Takes in a distance in meters and outputs an angle in radians
   private final InterpolatingDoubleTreeMap m_scoringHoodAngleMap = InterpolatingDoubleTreeMap.ofEntries(
       Map.entry(Meters.of(1.4896).in(Meters), Degrees.of(0).in(Radians)),
       Map.entry(Meters.of(2.0992).in(Meters), Degrees.of(0).in(Radians)),
@@ -130,12 +127,7 @@ public class ShootingParameters {
   private Translation2d m_target = FieldConstants.getHubPosition2d();
   private final Watchdawg m_watchdog = new Watchdawg(getClass());
 
-  /**
-   * When set, the target and mode are forced to the hub and the scoring maps every loop, overriding
-   * whatever any {@code setTargetCommand} has asked for. Use it to keep shooting at the hub from
-   * anywhere on the field instead of falling back to passing.
-   */
-  private final LoggedNetworkBoolean m_forceHubTargetingToggle = new LoggedNetworkBoolean(
+  private final TunableBoolean m_forceHubTargetingToggle = Tunables.addBoolean(
       "Toggles/ForceHubTargeting", false);
 
   public record Parameters(
@@ -164,7 +156,7 @@ public class ShootingParameters {
 
   private Angle getTurretAngle(Translation2d turret, Translation2d target, Rotation2d robotRotation) {
     return Degrees.of(target.minus(turret)
-        .getAngle()
+        .getAngle().orElse(Rotation2d.ZERO)
         .minus(robotRotation)
         .getMeasure()
         .plus(m_turretAngleModifier)
@@ -173,26 +165,23 @@ public class ShootingParameters {
   }
 
   private Optional<Translation2d> getVelocityCompensatedTarget(
-      Translation2d turret, Translation2d target, ChassisSpeeds turretSpeeds, Time ToF, Time oldToF,
+      Translation2d turret, Translation2d target, ChassisVelocities turretSpeeds, Time ToF, Time oldToF,
       InterpolatingDoubleTreeMap tofMap, int iterations) {
 
     if (iterations > kMaximumIterations) {
       return Optional.empty();
     }
 
-    // The ball inherits the turret's velocity at launch. To cancel this drift,
-    // aim at a virtual target shifted opposite to the velocity vector.
     final Translation2d adjustedTarget = target.minus(
         new Translation2d(
-            turretSpeeds.vxMetersPerSecond * ToF.in(Seconds),
-            turretSpeeds.vyMetersPerSecond * ToF.in(Seconds)));
+            turretSpeeds.vx * ToF.in(Seconds),
+            turretSpeeds.vy * ToF.in(Seconds)));
 
     if (ToF.isNear(oldToF, kTimeOfFlightTolerance)) {
-      // Converged — return the adjusted target using the converged ToF
+
       return Optional.of(adjustedTarget);
     }
 
-    // Refine ToF based on the distance to the adjusted target
     final Distance distanceToTarget = Meters.of(turret.getDistance(adjustedTarget));
     final Time newToF = getTimeOfFlight(distanceToTarget, tofMap);
 
@@ -202,7 +191,6 @@ public class ShootingParameters {
   public void periodic() {
     m_watchdog.start();
 
-    // Re-applied every loop so it wins over any setTargetCommand that is still running.
     if (isForceHubTargetingEnabled()) {
       m_target = FieldConstants.getHubPosition2d();
       m_mode = ShootingParametersMode.kShoot;
@@ -219,8 +207,8 @@ public class ShootingParameters {
     final Pose2d expRobotPose = m_state.getExpRobotPose(kLatencyCompensationSeconds);
     final Pose2d expTurretPose = m_state.getTurretPose(expRobotPose);
     final Translation2d expTurretTranslation = expTurretPose.getTranslation();
-    // final ChassisSpeeds expTurretSpeeds = m_state.getFieldRelativeTurretSpeeds(expRobotPose);
-    final ChassisSpeeds expTurretSpeeds = m_state.getFieldRelativeSpeeds();
+
+    final ChassisVelocities expTurretSpeeds = m_state.getFieldRelativeSpeeds();
 
 		Logger.recordOutput("RobotState/FieldRelativeTurretSpeedsExp", m_state.getFieldRelativeTurretSpeeds(expRobotPose));
 
@@ -270,7 +258,7 @@ public class ShootingParameters {
   public Rotation2d getTargetRobotRotation() {
     return m_target
         .minus(m_state.getTurretPose().getTranslation())
-        .getAngle()
+        .getAngle().orElse(Rotation2d.ZERO)
         .minus(new Rotation2d(m_state.getTurretAngle()));
   }
 

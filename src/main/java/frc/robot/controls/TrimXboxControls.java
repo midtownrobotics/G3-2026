@@ -1,7 +1,7 @@
 package frc.robot.controls;
 
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj2.command.button.Trigger;
+import org.wpilib.driverstation.DriverStation;
+import org.wpilib.command2.button.Trigger;
 import frc.lib.IOProtectionXboxController;
 
 public class TrimXboxControls implements TrimControls {
@@ -12,47 +12,47 @@ public class TrimXboxControls implements TrimControls {
   }
 
   private boolean hasController() {
-    return DriverStation.getStickAxisCount(1) >= 6
-        && DriverStation.getStickButtonCount(1) > 0;
+    return Integer.bitCount(DriverStation.getGenericHID(1).getAxesAvailable()) >= 6
+        && Long.bitCount(DriverStation.getGenericHID(1).getButtonsAvailable()) > 0;
   }
 
   @Override
   public Trigger increaseFlywheelVelocity() {
-    return new Trigger(() -> hasController() && m_controller.getRawAxis(3) > 0.5);
+    return new Trigger(() -> hasController() && m_controller.getController().getRightTrigger() > 0.5);
   }
 
   @Override
   public Trigger decreaseFlywheelVelocity() {
-    return new Trigger(() -> hasController() && m_controller.getRawAxis(2) > 0.5);
+    return new Trigger(() -> hasController() && m_controller.getController().getLeftTrigger() > 0.5);
   }
 
   @Override
   public Trigger increaseHoodAngle() {
-    return new Trigger(() -> hasController() && m_controller.getHID().getPOV() == 0);
+    return new Trigger(() -> hasController() && m_controller.getController().getDpadUpButton());
   }
 
   @Override
   public Trigger decreaseHoodAngle() {
-    return new Trigger(() -> hasController() && m_controller.getHID().getPOV() == 180);
+    return new Trigger(() -> hasController() && m_controller.getController().getDpadDownButton());
   }
 
   @Override
   public Trigger increaseVelocityCompensation() {
-    return new Trigger(() -> hasController() && m_controller.getHID().getRawButton(6));
+    return new Trigger(() -> hasController() && m_controller.getController().getRightBumperButton());
   }
 
   @Override
   public Trigger decreaseVelocityCompensation() {
-    return new Trigger(() -> hasController() && m_controller.getHID().getRawButton(5));
+    return new Trigger(() -> hasController() && m_controller.getController().getLeftBumperButton());
   }
 
   @Override
   public Trigger increaseTurretAngle() {
-    return new Trigger(() -> hasController() && m_controller.getHID().getPOV() == 90);
+    return new Trigger(() -> hasController() && m_controller.getController().getDpadRightButton());
   }
 
   @Override
   public Trigger decreaseTurretAngle() {
-    return new Trigger(() -> hasController() && m_controller.getHID().getPOV() == 270);
+    return new Trigger(() -> hasController() && m_controller.getController().getDpadLeftButton());
   }
 }

@@ -3,11 +3,11 @@ package frc.robot.controls;
 import java.util.ArrayList;
 import java.util.List;
 
-import edu.wpi.first.math.MathUtil;
-import edu.wpi.first.wpilibj.GenericHID.RumbleType;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Commands;
-import edu.wpi.first.wpilibj2.command.button.Trigger;
+import org.wpilib.math.util.MathUtil;
+import frc.lib.IOProtectionXboxController.RumbleType;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.button.Trigger;
 import frc.lib.IOProtectionXboxController;
 
 public class XboxControls implements Controls {
@@ -98,13 +98,13 @@ public class XboxControls implements Controls {
 
   @Override
   public Trigger increaseHoodAngle() {
-    // return m_controller.povUp();
+
 		return new Trigger(() -> false);
   }
 
   @Override
   public Trigger decreaseHoodAngle() {
-    // return m_controller.povDown();
+
 		return new Trigger(() -> false);
   }
 
@@ -120,22 +120,18 @@ public class XboxControls implements Controls {
 
   @Override
   public Trigger increaseTurretAngle() {
-    return m_controller.povRight();
+		return m_controller.povLeft();
   }
 
   @Override
   public Trigger decreaseTurretAngle() {
-    return m_controller.povLeft();
+		    return m_controller.povRight();
   }
 
   @Override
   public Trigger toggleShootOnTheMove() {
     return m_controller.start();
   }
-
-	public Trigger wallAndBulldoze() {
-		return m_controller.rightStick();
-	}
 
   public void setRumble(boolean enabled) {
     m_controller.setRumble(RumbleType.kBothRumble, enabled ? 0.5 : 0);

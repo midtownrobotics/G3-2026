@@ -1,15 +1,15 @@
 package frc.robot.subsystems.indexer;
 
-import static edu.wpi.first.units.Units.Amps;
-import static edu.wpi.first.units.Units.RPM;
-import static edu.wpi.first.units.Units.Volts;
+import static org.wpilib.units.Units.Amps;
+import static org.wpilib.units.Units.RPM;
+import static org.wpilib.units.Units.Volts;
 
 import org.littletonrobotics.junction.Logger;
 
-import edu.wpi.first.wpilibj.Alert;
-import edu.wpi.first.wpilibj.Alert.AlertType;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import org.wpilib.util.Alert;
+import org.wpilib.util.Alert.Level;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.SubsystemBase;
 import frc.lib.LoggedTunableNumber;
 import frc.lib.Watchdawg;
 import frc.robot.LoopToggles;
@@ -19,8 +19,8 @@ public class Indexer extends SubsystemBase {
   private final InexerIO m_io;
   private final IndexerIOInputsAutoLogged m_inputs = new IndexerIOInputsAutoLogged();
   private final Alert m_talonConnectionAlert = new Alert("Indexer TalonFX motor is not connected",
-      AlertType.kWarning);
-  private final Alert m_stallAlert = new Alert("Indexer stalling", AlertType.kWarning);
+      Level.MEDIUM);
+  private final Alert m_stallAlert = new Alert("Indexer stalling", Level.MEDIUM);
   private final Watchdawg m_watchdog;
   private final LoopToggle m_loopEnabled = LoopToggles.create("Indexer");
 

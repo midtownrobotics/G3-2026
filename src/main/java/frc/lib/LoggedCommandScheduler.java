@@ -7,9 +7,9 @@ import java.util.Set;
 
 import org.littletonrobotics.junction.Logger;
 
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.CommandScheduler;
-import edu.wpi.first.wpilibj2.command.Subsystem;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.CommandScheduler;
+import org.wpilib.command2.Subsystem;
 
 public class LoggedCommandScheduler {
   private static final String LogKey = "Commands";
@@ -41,9 +41,6 @@ public class LoggedCommandScheduler {
     }
   }
 
-  /**
-   * run this on initialization of the command scheduler
-   */
   public static void init(final CommandScheduler commandScheduler) {
     commandScheduler.onCommandInitialize(LoggedCommandScheduler::commandStarted);
     commandScheduler.onCommandFinish(LoggedCommandScheduler::commandEnded);
@@ -119,9 +116,6 @@ public class LoggedCommandScheduler {
     Logger.recordOutput(LogKey + "/Subsystems/infos", subsystems);
   }
 
-  /**
-   * run this periodically
-   */
   public static void periodic() {
     logRunningCommands();
     logRequiredSubsystems();

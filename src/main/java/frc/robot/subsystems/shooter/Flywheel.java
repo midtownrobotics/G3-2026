@@ -1,21 +1,21 @@
 package frc.robot.subsystems.shooter;
 
-import static edu.wpi.first.units.Units.Amps;
-import static edu.wpi.first.units.Units.RPM;
-import static edu.wpi.first.units.Units.RotationsPerSecond;
+import static org.wpilib.units.Units.Amps;
+import static org.wpilib.units.Units.RPM;
+import static org.wpilib.units.Units.RotationsPerSecond;
 
 import java.util.function.Supplier;
 
 import org.littletonrobotics.junction.Logger;
 
-import edu.wpi.first.units.measure.AngularVelocity;
-import edu.wpi.first.units.measure.Current;
-import edu.wpi.first.wpilibj.Alert;
-import edu.wpi.first.wpilibj.Alert.AlertType;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
-import edu.wpi.first.wpilibj2.command.button.Trigger;
+import org.wpilib.units.measure.AngularVelocity;
+import org.wpilib.units.measure.Current;
+import org.wpilib.util.Alert;
+import org.wpilib.util.Alert.Level;
+import org.wpilib.tunable.Tunables;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.SubsystemBase;
+import org.wpilib.command2.button.Trigger;
 import frc.lib.LoggedTunableNumber;
 import frc.lib.TunableGains;
 import frc.lib.Watchdawg;
@@ -26,11 +26,11 @@ public class Flywheel extends SubsystemBase {
   private final FlywheelIO m_io;
   private final FlywheelIOInputsAutoLogged m_inputs = new FlywheelIOInputsAutoLogged();
   private final Alert m_talon1ConnectionAlert = new Alert("Flywheel TalonFX motor 1 is not connected",
-      AlertType.kWarning);
+      Level.MEDIUM);
   private final Alert m_talon2ConnectionAlert = new Alert("Flywheel TalonFX motor 2 is not connected",
-      AlertType.kWarning);
-  private final Alert m_stallAlert1 = new Alert("Flywheel motor 1 stalling", AlertType.kWarning);
-  private final Alert m_stallAlert2 = new Alert("Flywheel motor 2 stalling", AlertType.kWarning);
+      Level.MEDIUM);
+  private final Alert m_stallAlert1 = new Alert("Flywheel motor 1 stalling", Level.MEDIUM);
+  private final Alert m_stallAlert2 = new Alert("Flywheel motor 2 stalling", Level.MEDIUM);
 
   private final Watchdawg m_watchdog;
   private final LoopToggle m_loopEnabled = LoopToggles.create("Flywheel");
@@ -43,19 +43,14 @@ public class Flywheel extends SubsystemBase {
 
   private final TunableGains m_gains = new TunableGains("Flywheel", FlywheelIOTalonFX.kDefaultGains);
 
-  /**
-   * Latest polled values of the tuning numbers above. Polled from {@link #periodic()} like the
-   * gains, so the dashboard value is picked up every loop whether or not a tuning command happens to
-   * be running, and the value the tuning command uses is logged.
-   */
   private AngularVelocity m_tuningSetpoint = RPM.zero();
   private Current m_tuningTorqueCurrent = Amps.zero();
 
   public Flywheel(FlywheelIO io) {
     m_io = io;
     m_watchdog = new Watchdawg(getClass());
-    SmartDashboard.putData("TuningModes/Flywheel", tuningMode());
-    SmartDashboard.putData("TuningModes/FlywheelOpenLoopTorque", openLoopTorqueTuningMode());
+    Tunables.publish("TuningModes/Flywheel", tuningMode());
+    Tunables.publish("TuningModes/FlywheelOpenLoopTorque", openLoopTorqueTuningMode());
     m_isNearSetpointTrigger = new Trigger(() -> isNearSetpoint(RPM.of(50)));
   }
 
@@ -127,16 +122,10 @@ public class Flywheel extends SubsystemBase {
     return runOnce(() -> m_io.stop());
   }
 
-  /** Spins to {@code /Tuning/Flywheel/SetpointRPM} so the velocity loop can be tuned live. */
   public Command tuningMode() {
     return setSpeedCommand(() -> m_tuningSetpoint).withName("flywheelTuningMode");
   }
 
-  /**
-   * Commands raw torque current from {@code /Tuning/Flywheel/OpenLoopTorqueAmps}, bypassing the
-   * velocity loop. The current that just barely keeps the wheel turning is kS; the steady-state
-   * speed reached at a fixed current characterizes the wheel's drag.
-   */
   public Command openLoopTorqueTuningMode() {
     return run(() -> m_io.setTorqueCurrent(m_tuningTorqueCurrent))
         .finallyDo(m_io::stop)

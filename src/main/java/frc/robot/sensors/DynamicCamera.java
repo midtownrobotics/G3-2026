@@ -2,7 +2,7 @@ package frc.robot.sensors;
 
 import java.util.function.Supplier;
 
-import edu.wpi.first.math.geometry.Transform3d;
+import org.wpilib.math.geometry.Transform3d;
 
 public class DynamicCamera extends Camera {
   private Supplier<Transform3d> m_robotToCameraSupplier;

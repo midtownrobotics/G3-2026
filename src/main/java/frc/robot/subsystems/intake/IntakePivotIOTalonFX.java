@@ -1,10 +1,10 @@
 package frc.robot.subsystems.intake;
 
-import static edu.wpi.first.units.Units.Amps;
-import static edu.wpi.first.units.Units.Degrees;
-import static edu.wpi.first.units.Units.DegreesPerSecond;
-import static edu.wpi.first.units.Units.DegreesPerSecondPerSecond;
-import static edu.wpi.first.units.Units.Rotations;
+import static org.wpilib.units.Units.Amps;
+import static org.wpilib.units.Units.Degrees;
+import static org.wpilib.units.Units.DegreesPerSecond;
+import static org.wpilib.units.Units.DegreesPerSecondPerSecond;
+import static org.wpilib.units.Units.Rotations;
 
 import com.ctre.phoenix6.BaseStatusSignal;
 import com.ctre.phoenix6.StatusSignal;
@@ -26,25 +26,25 @@ import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
 import com.ctre.phoenix6.signals.SensorDirectionValue;
 
-import edu.wpi.first.units.measure.Angle;
-import edu.wpi.first.units.measure.Voltage;
+import org.wpilib.units.measure.Angle;
+import org.wpilib.units.measure.Voltage;
 import frc.lib.PhoenixUtil;
 import frc.robot.constants.Ports;
 
 public class IntakePivotIOTalonFX implements IntakePivotIO {
-  // (50/12) * (60/20) * (48/16) = 37.5
+
   private static final double kRotorToSensorRatio = (50.0 / 12.0) * (60.0 / 20.0);
   private static final double kSensorToMechanismRatio = 48.0 / 16.0;
 
   private final TalonFX m_motor;
   private final CANcoder m_encoder;
 
-  private final StatusSignal<edu.wpi.first.units.measure.Angle> m_positionSignal;
-  private final StatusSignal<edu.wpi.first.units.measure.AngularVelocity> m_velocitySignal;
-  private final StatusSignal<edu.wpi.first.units.measure.Voltage> m_appliedVoltsSignal;
-  private final StatusSignal<edu.wpi.first.units.measure.Current> m_statorCurrentSignal;
-  private final StatusSignal<edu.wpi.first.units.measure.Current> m_supplyCurrentSignal;
-  private final StatusSignal<edu.wpi.first.units.measure.Angle> m_encoderPositionSignal;
+  private final StatusSignal<org.wpilib.units.measure.Angle> m_positionSignal;
+  private final StatusSignal<org.wpilib.units.measure.AngularVelocity> m_velocitySignal;
+  private final StatusSignal<org.wpilib.units.measure.Voltage> m_appliedVoltsSignal;
+  private final StatusSignal<org.wpilib.units.measure.Current> m_statorCurrentSignal;
+  private final StatusSignal<org.wpilib.units.measure.Current> m_supplyCurrentSignal;
+  private final StatusSignal<org.wpilib.units.measure.Angle> m_encoderPositionSignal;
 
   private final MotionMagicVoltage m_motionMagicRequest = new MotionMagicVoltage(0).withEnableFOC(true);
   private final VoltageOut m_voltageRequest = new VoltageOut(0);
@@ -55,17 +55,15 @@ public class IntakePivotIOTalonFX implements IntakePivotIO {
     m_motor = new TalonFX(Ports.kIntakePivot.canId(), Ports.kIntakePivot.canbus());
     m_encoder = new CANcoder(Ports.kIntakePivotEncoder.canId(), Ports.kIntakePivotEncoder.canbus());
 
-    // Configure CANcoder
     CANcoderConfiguration canCoderConfig = new CANcoderConfiguration();
 
     canCoderConfig.MagnetSensor = new MagnetSensorConfigs()
         .withSensorDirection(SensorDirectionValue.CounterClockwise_Positive)
-        .withAbsoluteSensorDiscontinuityPoint(Degrees.of(350))
-        .withMagnetOffset(Rotations.of(0.1461/*  */));
+        .withAbsoluteSensorDiscontinuityPoint(350.0 / 360.0)
+        .withMagnetOffset(Rotations.of(0.1461 ));
 
     PhoenixUtil.tryUntilOk(5, () -> m_encoder.getConfigurator().apply(canCoderConfig));
 
-    // Configure TalonFX
     TalonFXConfiguration config = new TalonFXConfiguration();
 
     config.Slot0 = new Slot0Configs()
@@ -101,7 +99,6 @@ public class IntakePivotIOTalonFX implements IntakePivotIO {
 
     PhoenixUtil.tryUntilOk(5, () -> m_motor.getConfigurator().apply(config));
 
-    // Cache status signals
     m_positionSignal = m_motor.getPosition();
     m_velocitySignal = m_motor.getVelocity();
     m_appliedVoltsSignal = m_motor.getMotorVoltage();

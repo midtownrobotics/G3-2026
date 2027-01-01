@@ -1,7 +1,7 @@
 package frc.robot.subsystems.drive;
 
-import static edu.wpi.first.units.Units.MetersPerSecondPerSecond;
-import static edu.wpi.first.units.Units.RadiansPerSecond;
+import static org.wpilib.units.Units.MetersPerSecondPerSecond;
+import static org.wpilib.units.Units.RadiansPerSecond;
 
 import java.util.Queue;
 
@@ -10,17 +10,16 @@ import com.ctre.phoenix6.StatusSignal;
 import com.ctre.phoenix6.configs.Pigeon2Configuration;
 import com.ctre.phoenix6.hardware.Pigeon2;
 
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.units.measure.Angle;
-import edu.wpi.first.units.measure.AngularVelocity;
-import edu.wpi.first.units.measure.LinearAcceleration;
-import edu.wpi.first.units.measure.Voltage;
-import edu.wpi.first.wpilibj.RobotBase;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.units.measure.Angle;
+import org.wpilib.units.measure.AngularVelocity;
+import org.wpilib.units.measure.LinearAcceleration;
+import org.wpilib.units.measure.Voltage;
+import org.wpilib.framework.RobotBase;
 import frc.robot.generated.TunerConstants;
 
-/** IO implementation for Pigeon2 */
 public class GyroIOPigeon2 implements GyroIO {
-  private final Pigeon2 m_pigeon = new Pigeon2(TunerConstants.DrivetrainConstants.Pigeon2Id, TunerConstants.kCANBus);
+  private final Pigeon2 m_pigeon = new Pigeon2(TunerConstants.DrivetrainConstants.PigeonId, TunerConstants.kCANBus);
   private final StatusSignal<Angle> m_yaw = m_pigeon.getYaw();
   private final StatusSignal<Angle> m_pitch = m_pigeon.getPitch();
   private final StatusSignal<Angle> m_roll = m_pigeon.getRoll();
@@ -76,9 +75,6 @@ public class GyroIOPigeon2 implements GyroIO {
         m_zAcceleration,
         m_pigeonSupplyVoltage);
 
-    // this is a hack because the pigeon doesn't have a connected motor we can check (obviously)
-    // so basically if we're in sim, the supply voltage is EXACTLY zero
-    // if we connected it'll be something else
     inputs.connected = m_pigeonSupplyVoltage.getValueAsDouble() != 0.0;
 
     if (RobotBase.isSimulation()) {

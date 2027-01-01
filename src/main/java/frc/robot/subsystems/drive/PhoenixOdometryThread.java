@@ -11,20 +11,12 @@ import java.util.function.DoubleSupplier;
 import com.ctre.phoenix6.BaseStatusSignal;
 import com.ctre.phoenix6.StatusSignal;
 
-import edu.wpi.first.units.measure.Angle;
-import edu.wpi.first.wpilibj.RobotController;
+import org.wpilib.units.measure.Angle;
+import org.wpilib.system.RobotController;
 import frc.robot.generated.TunerConstants;
 
-/**
- * Provides an interface for asynchronously reading high-frequency measurements to a set of queues.
- *
- * <p>This version is intended for Phoenix 6 devices on both the RIO and CANivore buses. When using
- * a CANivore, the thread uses the "waitForAll" blocking method to enable more consistent sampling.
- * This also allows Phoenix Pro users to benefit from lower latency between devices using CANivore
- * time synchronization.
- */
 public class PhoenixOdometryThread extends Thread {
-  private final Lock signalsLock = new ReentrantLock(); // Prevents conflicts when registering signals
+  private final Lock signalsLock = new ReentrantLock();
   private BaseStatusSignal[] phoenixSignals = new BaseStatusSignal[0];
   private final List<DoubleSupplier> genericSignals = new ArrayList<>();
   private final List<Queue<Double>> phoenixQueues = new ArrayList<>();
@@ -53,7 +45,6 @@ public class PhoenixOdometryThread extends Thread {
     }
   }
 
-  /** Registers a Phoenix signal to be read from the thread. */
   public Queue<Double> registerSignal(StatusSignal<Angle> signal) {
     Queue<Double> queue = new ArrayBlockingQueue<>(20);
     signalsLock.lock();
@@ -71,7 +62,6 @@ public class PhoenixOdometryThread extends Thread {
     return queue;
   }
 
-  /** Registers a generic signal to be read from the thread. */
   public Queue<Double> registerSignal(DoubleSupplier signal) {
     Queue<Double> queue = new ArrayBlockingQueue<>(20);
     signalsLock.lock();
@@ -86,7 +76,6 @@ public class PhoenixOdometryThread extends Thread {
     return queue;
   }
 
-  /** Returns a new queue that returns timestamp values for each sample. */
   public Queue<Double> makeTimestampQueue() {
     Queue<Double> queue = new ArrayBlockingQueue<>(20);
     Drive.odometryLock.lock();
@@ -101,7 +90,7 @@ public class PhoenixOdometryThread extends Thread {
   @Override
   public void run() {
     while (true) {
-      // Wait for updates from all signals
+
       signalsLock.lock();
       try {
         if (isCANFD && phoenixSignals.length > 0) {
@@ -117,10 +106,9 @@ public class PhoenixOdometryThread extends Thread {
         signalsLock.unlock();
       }
 
-      // Save new data to queues
       Drive.odometryLock.lock();
       try {
-        double timestamp = RobotController.getFPGATime() / 1e6;
+        double timestamp = (RobotController.getTime() / 1000) / 1e6;
         double totalLatency = 0.0;
         for (BaseStatusSignal signal : phoenixSignals) {
           totalLatency += signal.getTimestamp().getLatency();

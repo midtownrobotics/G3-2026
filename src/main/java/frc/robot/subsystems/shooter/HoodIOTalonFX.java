@@ -1,10 +1,10 @@
 package frc.robot.subsystems.shooter;
 
-import static edu.wpi.first.units.Units.Amps;
-import static edu.wpi.first.units.Units.Degrees;
-import static edu.wpi.first.units.Units.Rotations;
-import static edu.wpi.first.units.Units.Seconds;
-import static edu.wpi.first.units.Units.Volts;
+import static org.wpilib.units.Units.Amps;
+import static org.wpilib.units.Units.Degrees;
+import static org.wpilib.units.Units.Rotations;
+import static org.wpilib.units.Units.Seconds;
+import static org.wpilib.units.Units.Volts;
 
 import com.ctre.phoenix6.BaseStatusSignal;
 import com.ctre.phoenix6.StatusSignal;
@@ -26,9 +26,9 @@ import com.ctre.phoenix6.signals.GravityTypeValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
 import com.ctre.phoenix6.signals.StaticFeedforwardSignValue;
 
-import edu.wpi.first.units.measure.Angle;
-import edu.wpi.first.units.measure.Current;
-import edu.wpi.first.units.measure.Voltage;
+import org.wpilib.units.measure.Angle;
+import org.wpilib.units.measure.Current;
+import org.wpilib.units.measure.Voltage;
 import frc.lib.Gains;
 import frc.lib.PhoenixUtil;
 import frc.robot.constants.Ports;
@@ -37,30 +37,21 @@ public class HoodIOTalonFX implements HoodIO {
   private static final double kSensorToMechanismRatio = 19.0;
   private static final double kRotorToSensorRatio = 14.0;
 
-  /** Offset of the arm's center of mass from horizontal, used to orient the kG cosine term. */
   private static final Angle kGravityArmPositionOffset = Degrees.of(11);
 
-  /**
-   * Ceiling on closed-loop output. Under torque-current FOC this, not the stator current limit, is
-   * what bounds the loop, so it is kept at the stator limit the mechanism was already validated at.
-   */
   private static final Current kPeakTorqueCurrent = Amps.of(40);
 
-  /**
-   * Gains in amps, as tuned on the robot under torque-current FOC. These are already in output
-   * units — they are not voltage gains and must not be rescaled again.
-   */
   public static final Gains kDefaultGains = new Gains(18000, 0, 400, 0, 0, 0, 0);
 
   private final TalonFX m_motor;
   private final CANcoder m_encoder;
 
   private final StatusSignal<Angle> m_positionSignal;
-  private final StatusSignal<edu.wpi.first.units.measure.AngularVelocity> m_velocitySignal;
-  private final StatusSignal<edu.wpi.first.units.measure.Voltage> m_appliedVoltsSignal;
-  private final StatusSignal<edu.wpi.first.units.measure.Current> m_statorCurrentSignal;
-  private final StatusSignal<edu.wpi.first.units.measure.Current> m_supplyCurrentSignal;
-  private final StatusSignal<edu.wpi.first.units.measure.Current> m_torqueCurrentSignal;
+  private final StatusSignal<org.wpilib.units.measure.AngularVelocity> m_velocitySignal;
+  private final StatusSignal<org.wpilib.units.measure.Voltage> m_appliedVoltsSignal;
+  private final StatusSignal<org.wpilib.units.measure.Current> m_statorCurrentSignal;
+  private final StatusSignal<org.wpilib.units.measure.Current> m_supplyCurrentSignal;
+  private final StatusSignal<org.wpilib.units.measure.Current> m_torqueCurrentSignal;
   private final StatusSignal<Double> m_closedLoopReferenceSignal;
   private final StatusSignal<Double> m_closedLoopErrorSignal;
   private final StatusSignal<Angle> m_encoderAbsolutePosition;
@@ -100,7 +91,6 @@ public class HoodIOTalonFX implements HoodIO {
         .withReverseSoftLimitEnable(true)
         .withReverseSoftLimitThreshold(Degrees.of(0));
 
-    // The voltage ramps only bound the open-loop setVoltage path; torque requests need their own.
     config.OpenLoopRamps = new OpenLoopRampsConfigs()
         .withVoltageOpenLoopRampPeriod(Seconds.of(0.25))
         .withTorqueOpenLoopRampPeriod(Seconds.of(0.25));
@@ -110,7 +100,6 @@ public class HoodIOTalonFX implements HoodIO {
 
     PhoenixUtil.tryUntilOk(5,  () -> m_motor.getConfigurator().apply(config));
 
-    // Cache status signals
     m_positionSignal = m_motor.getPosition();
     m_velocitySignal = m_motor.getVelocity();
     m_appliedVoltsSignal = m_motor.getMotorVoltage();
@@ -209,9 +198,7 @@ public class HoodIOTalonFX implements HoodIO {
         .withKG(gains.kG())
         .withGravityType(GravityTypeValue.Arm_Cosine)
         .withGravityArmPositionOffset(kGravityArmPositionOffset)
-        // This is an unprofiled position loop, so there is no velocity setpoint for kS to take its
-        // sign from; derive it from the closed-loop error instead. Keep kS small or the hood will
-        // dither once it reaches the target.
+
         .withStaticFeedforwardSign(StaticFeedforwardSignValue.UseClosedLoopSign);
   }
 

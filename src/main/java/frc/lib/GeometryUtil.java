@@ -1,18 +1,18 @@
 package frc.lib;
 
-import static edu.wpi.first.units.Units.Degrees;
+import static org.wpilib.units.Units.Degrees;
 
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.geometry.Rotation3d;
-import edu.wpi.first.math.geometry.Transform2d;
-import edu.wpi.first.math.geometry.Transform3d;
-import edu.wpi.first.math.geometry.Translation2d;
-import edu.wpi.first.math.geometry.Translation3d;
-import edu.wpi.first.units.measure.Angle;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.DriverStation.Alliance;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Rotation3d;
+import org.wpilib.math.geometry.Transform2d;
+import org.wpilib.math.geometry.Transform3d;
+import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.math.geometry.Translation3d;
+import org.wpilib.units.measure.Angle;
+import org.wpilib.driverstation.DriverStation;
+import org.wpilib.driverstation.Alliance;
 import frc.robot.constants.FieldConstants;
 
 public class GeometryUtil {
@@ -25,15 +25,15 @@ public class GeometryUtil {
   }
 
   public static Transform3d transform3dFromYaw(Angle angle) {
-    return new Transform3d(Translation3d.kZero, rotation3dFromYaw(angle));
+    return new Transform3d(Translation3d.ZERO, rotation3dFromYaw(angle));
   }
 
   public static Transform3d transform3dFromTranslation(Translation3d translation) {
-    return new Transform3d(translation, Rotation3d.kZero);
+    return new Transform3d(translation, Rotation3d.ZERO);
   }
 
   public static Transform3d transform3dFromRotation(Rotation3d rotation) {
-    return new Transform3d(Translation3d.kZero, rotation);
+    return new Transform3d(Translation3d.ZERO, rotation);
   }
 
   public static Transform3d transform3dFromPose(Pose3d pose) {
@@ -41,11 +41,11 @@ public class GeometryUtil {
   }
 
   public static Transform2d transform2dFromTranslation(Translation2d translation) {
-    return new Transform2d(translation, Rotation2d.kZero);
+    return new Transform2d(translation, Rotation2d.ZERO);
   }
 
   public static Transform2d transform2dFromRotation(Rotation2d rotation) {
-    return new Transform2d(Translation2d.kZero, rotation);
+    return new Transform2d(Translation2d.ZERO, rotation);
   }
 
   public static Transform2d transform2dFromPose(Pose2d pose) {
@@ -53,7 +53,7 @@ public class GeometryUtil {
   }
 
   public static Pose2d pose2dFromTranslation(Translation2d translation) {
-    return new Pose2d(translation, Rotation2d.kZero);
+    return new Pose2d(translation, Rotation2d.ZERO);
   }
 
   public static Pose2d pose2dFromTransform(Transform2d transform) {
@@ -61,7 +61,7 @@ public class GeometryUtil {
   }
 
   public static Pose3d pose3dFromTranslation(Translation3d translation) {
-    return new Pose3d(translation, Rotation3d.kZero);
+    return new Pose3d(translation, Rotation3d.ZERO);
   }
 
   public static Pose3d pose3dFromTransform(Transform3d transform) {
@@ -69,7 +69,7 @@ public class GeometryUtil {
   }
 
   public static Translation2d flip(Translation2d translation) {
-    if (DriverStation.getAlliance().orElse(Alliance.Blue) == Alliance.Red) {
+    if (org.wpilib.driverstation.MatchState.getAlliance().orElse(Alliance.BLUE) == Alliance.RED) {
       return FieldConstants.kRedAllianceRightSide
           .transformBy(transform2dFromTranslation(translation))
           .getTranslation();
@@ -79,7 +79,7 @@ public class GeometryUtil {
   }
 
   public static Pose2d flip(Pose2d pose) {
-    if (DriverStation.getAlliance().orElse(Alliance.Blue) == Alliance.Red) {
+    if (org.wpilib.driverstation.MatchState.getAlliance().orElse(Alliance.BLUE) == Alliance.RED) {
       return FieldConstants.kRedAllianceRightSide.transformBy(transform2dFromPose(pose));
     } else {
       return pose;
@@ -87,7 +87,7 @@ public class GeometryUtil {
   }
 
   public static Translation3d flip(Translation3d translation) {
-    if (DriverStation.getAlliance().orElse(Alliance.Blue) == Alliance.Red) {
+    if (org.wpilib.driverstation.MatchState.getAlliance().orElse(Alliance.BLUE) == Alliance.RED) {
       return FieldConstants.kRedAllianceRightSide3d
           .transformBy(transform3dFromTranslation(translation))
           .getTranslation();
@@ -97,7 +97,7 @@ public class GeometryUtil {
   }
 
   public static Pose3d flip(Pose3d pose) {
-    if (DriverStation.getAlliance().orElse(Alliance.Blue) == Alliance.Red) {
+    if (org.wpilib.driverstation.MatchState.getAlliance().orElse(Alliance.BLUE) == Alliance.RED) {
       return FieldConstants.kRedAllianceRightSide3d.transformBy(transform3dFromPose(pose));
     } else {
       return pose;

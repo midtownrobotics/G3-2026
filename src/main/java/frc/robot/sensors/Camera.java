@@ -1,7 +1,7 @@
 package frc.robot.sensors;
 
-import static edu.wpi.first.units.Units.Feet;
-import static edu.wpi.first.units.Units.Meters;
+import static org.wpilib.units.Units.Feet;
+import static org.wpilib.units.Units.Meters;
 
 import java.util.LinkedList;
 import java.util.List;
@@ -15,14 +15,14 @@ import org.photonvision.simulation.SimCameraProperties;
 import org.photonvision.targeting.PhotonPipelineResult;
 import org.photonvision.targeting.PhotonTrackedTarget;
 
-import edu.wpi.first.math.Matrix;
-import edu.wpi.first.math.VecBuilder;
-import edu.wpi.first.math.geometry.Pose3d;
-import edu.wpi.first.math.geometry.Transform3d;
-import edu.wpi.first.math.numbers.N1;
-import edu.wpi.first.math.numbers.N3;
-import edu.wpi.first.wpilibj.Alert;
-import edu.wpi.first.wpilibj.Alert.AlertType;
+import org.wpilib.math.linalg.Matrix;
+import org.wpilib.math.linalg.VecBuilder;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Transform3d;
+import org.wpilib.math.numbers.N1;
+import org.wpilib.math.numbers.N3;
+import org.wpilib.util.Alert;
+import org.wpilib.util.Alert.Level;
 import frc.lib.LoggedTunableNumber;
 import frc.lib.Watchdawg;
 import frc.robot.constants.FieldConstants;
@@ -39,13 +39,6 @@ public class Camera {
   private final Supplier<Boolean> m_enabledSupplier;
   private final Watchdawg m_watchdog = new Watchdawg(Camera.class);
 
-  /**
-   * Latest raw multi-tag solve (field -> camera), cached for the camera offset characterization in
-   * {@link VisionCalibration}. This is the measurement that does <em>not</em> depend on
-   * {@link #m_robotToCamera}, which is exactly what makes it usable for solving that transform.
-   * Cached before the pose-quality rejections so calibration data is not filtered by gates tuned for
-   * match play.
-   */
   private Transform3d m_latestFieldToCamera = null;
   private int[] m_latestTagIds = new int[0];
   private double m_latestResultTimestamp = -1.0;
@@ -64,7 +57,7 @@ public class Camera {
     m_camera = new PhotonCamera(name);
     PhotonCamera.setVersionCheckEnabled(false);
     m_robotToCamera = robotToCamera;
-    m_connectionAlert = new Alert("Camera " + name + " is not connected!", AlertType.kWarning);
+    m_connectionAlert = new Alert("Camera " + name + " is not connected!", Level.MEDIUM);
     m_stdDevMultiplier = stdDevMultiplier;
     m_enabledSupplier = enabledSupplier;
   }
@@ -82,8 +75,7 @@ public class Camera {
 
     Logger.recordOutput("Vision/" + m_camera.getName() + "/enabled", m_enabledSupplier.get());
     Logger.recordOutput("Vision/" + m_camera.getName() + "/connected", m_camera.isConnected());
-    // Logged so the offline solver reads the nominal transform straight out of the log rather than
-    // keeping its own copy of the values in Robot.java, which would silently drift out of sync.
+
     Logger.recordOutput("VisionCal/" + m_name + "/robotToCameraNominal",
         new Pose3d(m_robotToCamera.getTranslation(), m_robotToCamera.getRotation()));
     m_connectionAlert.set(!m_camera.isConnected());
@@ -127,7 +119,7 @@ public class Camera {
     List<PoseObservation> observations = new LinkedList<>();
 
     if (m_camera.isConnected() && !m_wasConnected) {
-      m_camera.getAllUnreadResults(); // discard results buffered while disconnected
+      m_camera.getAllUnreadResults();
     }
     m_wasConnected = m_camera.isConnected();
 
@@ -180,8 +172,7 @@ public class Camera {
                 calculateStandardDevs(tagCount, avgDistance)));
 
       } else if (result.hasTargets()) {
-        // Single-tag fallback: disambiguate two PnP solutions using estimated heading.
-        // Currently log-only — not added to observations.
+
         PhotonTrackedTarget bestTarget = result.getBestTarget();
         if (bestTarget == null || bestTarget.getFiducialId() < 0) {
           continue;
@@ -246,20 +237,14 @@ public class Camera {
     return observations;
   }
 
-  /**
-   * The most recent raw multi-tag solve (field -> camera), or empty if this camera has never
-   * produced one. Independent of {@link #getRobotToCamera()} -- see {@link VisionCalibration}.
-   */
   public Optional<Transform3d> getLatestFieldToCamera() {
     return Optional.ofNullable(m_latestFieldToCamera);
   }
 
-  /** Tag IDs used by the most recent multi-tag solve. */
   public int[] getLatestTagIds() {
     return m_latestTagIds;
   }
 
-  /** Capture timestamp of the most recent multi-tag solve, or -1 if there has not been one. */
   public double getLatestResultTimestamp() {
     return m_latestResultTimestamp;
   }

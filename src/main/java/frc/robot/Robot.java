@@ -1,42 +1,33 @@
 package frc.robot;
 
-import static edu.wpi.first.units.Units.Degrees;
-import static edu.wpi.first.units.Units.Feet;
-import static edu.wpi.first.units.Units.Inches;
-import static edu.wpi.first.units.Units.Seconds;
+import static org.wpilib.units.Units.Degrees;
+import static org.wpilib.units.Units.Inches;
+import static org.wpilib.units.Units.Seconds;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
-import java.util.Set;
 
 import org.littletonrobotics.junction.LoggedRobot;
 import org.littletonrobotics.junction.Logger;
-import org.littletonrobotics.junction.networktables.LoggedDashboardChooser;
-import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
+import org.wpilib.tunable.Selectable;
+import org.wpilib.tunable.TunableBoolean;
+import org.wpilib.tunable.Tunables;
 import org.littletonrobotics.junction.networktables.NT4Publisher;
 import org.littletonrobotics.junction.wpilog.WPILOGWriter;
 
 import com.ctre.phoenix6.SignalLogger;
 
-import choreo.auto.AutoChooser;
-import choreo.auto.AutoFactory;
-import edu.wpi.first.math.filter.Debouncer.DebounceType;
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.geometry.Rotation3d;
-import edu.wpi.first.math.geometry.Transform3d;
-import edu.wpi.first.math.geometry.Translation3d;
-import edu.wpi.first.units.measure.Distance;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.DriverStation.Alliance;
-import edu.wpi.first.wpilibj.RobotController;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.CommandScheduler;
-import edu.wpi.first.wpilibj2.command.Commands;
-import edu.wpi.first.wpilibj2.command.button.RobotModeTriggers;
-import edu.wpi.first.wpilibj2.command.button.Trigger;
-import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine.Direction;
+import org.wpilib.math.filter.Debouncer.DebounceType;
+import org.wpilib.math.geometry.Rotation3d;
+import org.wpilib.math.geometry.Transform3d;
+import org.wpilib.math.geometry.Translation3d;
+import org.wpilib.driverstation.DriverStation;
+import org.wpilib.system.RobotController;
+import org.wpilib.command2.CommandScheduler;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.button.RobotModeTriggers;
+import org.wpilib.command2.button.Trigger;
+import org.wpilib.command2.sysid.SysIdRoutine.Direction;
 import frc.lib.LoggedCommandScheduler;
 import frc.lib.Watchdawg;
 import frc.robot.LoopToggles.LoopToggle;
@@ -83,7 +74,6 @@ import frc.robot.subsystems.shooter.TurretIOSim;
 import frc.robot.subsystems.shooter.TurretIOTalonFX;
 
 public class Robot extends LoggedRobot {
-  private Command m_autonomousCommand;
   private final Controls m_controls;
   private final TrimControls m_trimControls;
 
@@ -92,7 +82,7 @@ public class Robot extends LoggedRobot {
   @SuppressWarnings("unused")
   private final VisionCalibration m_visionCalibration;
 
-  private final LoggedNetworkBoolean m_hubOrbitDriveToggle = new LoggedNetworkBoolean("Toggles/HubOrbitDrive", false);
+  private final TunableBoolean m_hubOrbitDriveToggle = Tunables.addBoolean("Toggles/HubOrbitDrive", false);
 
   private final IntakePivot m_intakePivot;
   private final IntakeRoller m_intakeRoller;
@@ -100,10 +90,6 @@ public class Robot extends LoggedRobot {
   private final Turret m_turret;
   private final Flywheel m_shooter;
   private final Hood m_hood;
-
-  private final AutoFactory m_autoFactory;
-  private final AutoRoutines m_autoRoutines;
-  private final AutoChooser m_autoChooser;
 
   private final Feeder m_feeder;
   private final Indexer m_indexer;
@@ -121,20 +107,12 @@ public class Robot extends LoggedRobot {
 
   private final RobotCommands m_robotCommands;
 
-  private final LoggedDashboardChooser<Integer> m_cameraPipelineChooser;
+  private final Selectable<Integer> m_cameraPipelineChooser;
 
   private int m_canBusCounter = 0;
 
   public Robot() {
 
-		RobotController.setBrownoutVoltage(6.5);
-
-    DriverStation.silenceJoystickConnectionWarning(true);
-
-    // m_pdh.setSwitchableChannel(true);
-
-    // AdvantageKit Logger setup
-    // Record metadata
     Logger.recordMetadata("ProjectName", BuildConstants.MAVEN_NAME);
     Logger.recordMetadata("BuildDate", BuildConstants.BUILD_DATE);
     Logger.recordMetadata("GitSHA", BuildConstants.GIT_SHA);
@@ -154,13 +132,12 @@ public class Robot extends LoggedRobot {
       Logger.recordMetadata("Hostname", "Unknown");
     }
 
-    // Set up data receivers & replay source
     if (isReal()) {
       Logger.addDataReceiver(new WPILOGWriter());
-      Logger.addDataReceiver(new WPILOGWriter("/home/lvuser/logs"));
+      Logger.addDataReceiver(new WPILOGWriter("/home/systemcore/logs"));
       Logger.addDataReceiver(new NT4Publisher());
     } else {
-      // Running a physics simulator, log to NT
+
       Logger.addDataReceiver(new NT4Publisher());
     }
 
@@ -241,13 +218,12 @@ public class Robot extends LoggedRobot {
 
     turretCamera.addRobotToCameraSupplier(m_state::getRobotToTurretCamera);
 
-    // Must come after m_state: needs the turret angle and chassis speeds.
     m_visionCalibration = new VisionCalibration(
         m_vision,
         m_state::getRobotRelativeSpeeds,
         m_state::getTurretAngle,
         turretCamera.getName(),
-        new Transform3d(Constants.kRobotToTurret3d, Rotation3d.kZero),
+        new Transform3d(Constants.kRobotToTurret3d, Rotation3d.ZERO),
         Constants.kTurretToCamera);
 
     m_robotCommands = new RobotCommands(
@@ -265,23 +241,18 @@ public class Robot extends LoggedRobot {
 
     m_viz = new RobotViz(m_state);
 
-    m_cameraPipelineChooser = new LoggedDashboardChooser<Integer>("Vision Pipeline");
-    m_cameraPipelineChooser.addDefaultOption("Main Field", 0);
-    m_cameraPipelineChooser.addOption("Practice Field", 2);
-    m_cameraPipelineChooser.addOption("Johnson", 1);
+    m_cameraPipelineChooser = new Selectable<>();
+    m_cameraPipelineChooser.addDefault("Main Field", 0);
+    m_cameraPipelineChooser.add("Practice Field", 2);
+    m_cameraPipelineChooser.add("Johnson", 1);
 
-    m_cameraPipelineChooser.onChange(x -> {
-      m_vision.setPipelinesToIndex(x);
+    m_cameraPipelineChooser.onChange((name, pipeline) -> {
+      m_vision.setPipelinesToIndex(pipeline);
     });
-		
-		SmartDashboard.putData("Vision/setToMainFieldPipeline", Commands.runOnce(() -> {m_vision.setPipelinesToIndex(0); }).ignoringDisable(true).withName("setToMainFieldPipeline"));
 
-    m_autoFactory = new AutoFactory(m_drive::getPose, m_drive::resetPose, m_drive::followPath, true, m_drive);
+    Tunables.publish("Vision Pipeline", m_cameraPipelineChooser);
 
-    m_autoRoutines = new AutoRoutines(m_autoFactory, m_robotCommands, m_drive);
-    m_autoChooser = new AutoChooser("Do Nothing");
-
-    generateAutoChooser();
+		Tunables.publish("Vision/setToMainFieldPipeline", Commands.runOnce(() -> {m_vision.setPipelinesToIndex(0); }).ignoringDisable(true).withName("setToMainFieldPipeline"));
 
     m_hood.setDefaultCommand(m_hood.setAngleCommand(Degrees.zero()).withName("hoodDefaultStow"));
 
@@ -314,63 +285,46 @@ public class Robot extends LoggedRobot {
     m_vision.getHasAcceptedVisionUpdateTrigger().negate().debounce(3.0)
         .onTrue(m_controls.rumbleCommand().withTimeout(Seconds.of(1)));
 
-    m_vision.getHasAcceptedVisionUpdateTrigger().debounce(6.0, DebounceType.kFalling)
+    m_vision.getHasAcceptedVisionUpdateTrigger().debounce(6.0, DebounceType.FALLING)
         .onTrue(m_controls.pulseRumbleCommand(3, 0.14));
 
     RobotModeTriggers.teleop().onTrue(m_robotCommands.stowIntakeAndHaltTurretMovement());
 
-    SmartDashboard.putData("DriveSysid/Translation/QuasistaticForward", m_drive.sysIdQuasistatic(Direction.kForward));
-    SmartDashboard.putData("DriveSysid/Translation/QuasistaticReverse", m_drive.sysIdQuasistatic(Direction.kReverse));
-    SmartDashboard.putData("DriveSysid/Translation/DynamicForward", m_drive.sysIdDynamic(Direction.kForward));
-    SmartDashboard.putData("DriveSysid/Translation/DynamicReverse", m_drive.sysIdDynamic(Direction.kReverse));
+    Tunables.publish("DriveSysid/Translation/QuasistaticForward", m_drive.sysIdQuasistatic(Direction.FORWARD));
+    Tunables.publish("DriveSysid/Translation/QuasistaticReverse", m_drive.sysIdQuasistatic(Direction.REVERSE));
+    Tunables.publish("DriveSysid/Translation/DynamicForward", m_drive.sysIdDynamic(Direction.FORWARD));
+    Tunables.publish("DriveSysid/Translation/DynamicReverse", m_drive.sysIdDynamic(Direction.REVERSE));
 
-    SmartDashboard.putData("DriveSysid/Rotation/QuasistaticForward",
-        m_drive.sysIdQuasistaticRotation(Direction.kForward));
-    SmartDashboard.putData("DriveSysid/Rotation/QuasistaticReverse",
-        m_drive.sysIdQuasistaticRotation(Direction.kReverse));
-    SmartDashboard.putData("DriveSysid/Rotation/DynamicForward", m_drive.sysIdDynamicRotation(Direction.kForward));
-    SmartDashboard.putData("DriveSysid/Rotation/DynamicReverse", m_drive.sysIdDynamicRotation(Direction.kReverse));
+    Tunables.publish("DriveSysid/Rotation/QuasistaticForward",
+        m_drive.sysIdQuasistaticRotation(Direction.FORWARD));
+    Tunables.publish("DriveSysid/Rotation/QuasistaticReverse",
+        m_drive.sysIdQuasistaticRotation(Direction.REVERSE));
+    Tunables.publish("DriveSysid/Rotation/DynamicForward", m_drive.sysIdDynamicRotation(Direction.FORWARD));
+    Tunables.publish("DriveSysid/Rotation/DynamicReverse", m_drive.sysIdDynamicRotation(Direction.REVERSE));
 
-    SmartDashboard.putData("StartSignalLogger", Commands.runOnce(() -> SignalLogger.start()));
-    SmartDashboard.putData("StopSignalLogger", Commands.runOnce(() -> SignalLogger.stop()));
+    Tunables.publish("StartSignalLogger", Commands.runOnce(() -> SignalLogger.start()));
+    Tunables.publish("StopSignalLogger", Commands.runOnce(() -> SignalLogger.stop()));
 
-		
-		SmartDashboard.putData("Commands/ZeroTurretAngle", m_robotCommands.zeroTurretAngle());
-    SmartDashboard.putData("Commands/ZeroPoseAtHub",
+		Tunables.publish("Commands/ZeroTurretAngle", m_robotCommands.zeroTurretAngle());
+    Tunables.publish("Commands/ZeroPoseAtHub",
         Commands.runOnce(() -> m_drive.resetPose(FieldConstants.getHubZeroPose()))
             .ignoringDisable(true)
             .withName("ZeroPoseAtHub"));
-    SmartDashboard.putData("Commands/ZeroPoseAtHubFarSide",
+    Tunables.publish("Commands/ZeroPoseAtHubFarSide",
         Commands.runOnce(() -> m_drive.resetPose(FieldConstants.getHubFarSideZeroPose()))
             .ignoringDisable(true)
             .withName("ZeroPoseAtHubFarSide"));
-    SmartDashboard.putData("Drive/DriveStraightRobotRelative", m_robotCommands.driveStrightRobotRelative());
-    SmartDashboard.putData("TuningModes/ShotSpreadCharacterization", m_robotCommands.shotSpreadCharacterization());
-  }
-
-  private void generateAutoChooser() {
-    m_autoChooser.addRoutine("Madtown Left", m_autoRoutines::MadtownLeft);
-    m_autoChooser.addRoutine("Madtown Right", m_autoRoutines::MadtownRight);
-    m_autoChooser.addRoutine("Hub Swipe Left", m_autoRoutines::HubSwipeLeft);
-    m_autoChooser.addRoutine("Hub Swipe Right", m_autoRoutines::HubSwipeRight);
-    m_autoChooser.addRoutine("1002 Left", m_autoRoutines::copy1002left);
-    m_autoChooser.addRoutine("1002 Right", m_autoRoutines::copy1002right);
-		m_autoChooser.addRoutine("Match 13 Depot", m_autoRoutines::match13Depot);
-		m_autoChooser.addRoutine("Right Hub Clean Up", m_autoRoutines::rightHubCleanUp);
-
-    SmartDashboard.putData("Auto Chooser", m_autoChooser);
-    RobotModeTriggers.autonomous().whileTrue(m_autoChooser.selectedCommandScheduler());
+    Tunables.publish("Drive/DriveStraightRobotRelative", m_robotCommands.driveStrightRobotRelative());
+    Tunables.publish("TuningModes/ShotSpreadCharacterization", m_robotCommands.shotSpreadCharacterization());
   }
 
   public void configureBindings() {
-    // Dashboard toggle: while set, hub-orbit drive interrupts the default drive command. Clearing
-    // it ends the command and the normal field-relative default takes back over.
+
     new Trigger(m_hubOrbitDriveToggle::get).whileTrue(m_robotCommands.hubOrbitDriveCommand());
 
     m_controls.idle().onTrue(m_robotCommands.idle());
 
     m_controls.intake().onTrue(m_robotCommands.fill());
-    // m_controls.intake().debounce(0.2, DebounceType.kRising).whileTrue(m_robotCommands.reverseIntake());
 
     m_controls.unjam().whileTrue(m_robotCommands.reverseFeedFuel());
 
@@ -416,28 +370,7 @@ public class Robot extends LoggedRobot {
 
     m_controls.toggleShootOnTheMove()
         .onTrue(m_state.setShootOnTheMoveEnabledCommand(() -> !m_state.isShootOnTheMoveEnabled()));
-
-
-		m_controls.wallAndBulldoze().whileTrue(
-			Commands.defer(() -> {
-				Distance yOffset = Constants.kRobotWidthWithBumpers.div(2).plus(Feet.of(1));
-        Pose2d current = m_drive.getPose();
-				Distance nearestY = current.getMeasureY().lt(FieldConstants.getHubPosition2d().getMeasureY()) ? yOffset : FieldConstants.kFieldWidth.minus(yOffset);
-				Rotation2d angle = DriverStation.getAlliance().orElseGet(() -> Alliance.Blue).equals(Alliance.Blue) ? Rotation2d.fromDegrees(180): Rotation2d.fromDegrees(0);
-				return Commands.parallel(
-					Commands.sequence(
-            m_autoRoutines.driveToPose(
-                new Pose2d(current.getX(), current.getY(), angle)),
-								            m_autoRoutines.driveToPose(
-                new Pose2d(current.getMeasureX(), nearestY,  angle)),
-								  m_autoRoutines.driveToPose(
-                new Pose2d(FieldConstants.getHubPosition2d().getMeasureX(), nearestY, angle))
-					),
-					m_robotCommands.haltTurretAndHoodMovement(),
-					m_robotCommands.reverseIntake()
-				);
-			}, Set.of(m_drive, m_hood, m_turret, m_intakePivot, m_intakeRoller)));
-		}
+  }
 
   public void configureTrimControlBindings(TrimControls controls) {
     controls.increaseFlywheelVelocity().onTrue(m_robotCommands.increaseFlywheelVelocity());
@@ -482,12 +415,8 @@ public class Robot extends LoggedRobot {
 		}
     m_watchdog.lap("canBusUsage");
 
-		Logger.recordOutput("matchTime", DriverStation.getMatchTime());
+		Logger.recordOutput("matchTime", org.wpilib.driverstation.MatchState.getMatchTime());
     m_watchdog.lap("matchTime");
-
-    // Logger.recordOutput("Pigeon2/accelerationX", m_drive.getPigeon2().getAccelerationX().getValue());
-    // Logger.recordOutput("Pigeon2/accelerationY", m_drive.getPigeon2().getAccelerationY().getValue());
-    // Logger.recordOutput("Pigeon2/accelerationZ", m_drive.getPigeon2().getAccelerationZ().getValue());
 
     if (m_loggedCommandSchedulerToggle.get()) {
       LoggedCommandScheduler.periodic();
@@ -500,10 +429,6 @@ public class Robot extends LoggedRobot {
     Watchdawg.endLoop();
   }
 
-  /**
-   * Derived timing numbers that would otherwise have to be subtracted by hand in AdvantageScope.
-   * Everything here reads epochs recorded earlier this same loop.
-   */
   private void recordLoopSummary() {
     double robotPeriodicTotal = Watchdawg.last(Robot.class, "robotPeriodicTotal");
 
@@ -518,8 +443,6 @@ public class Robot extends LoggedRobot {
         IntakePivot.class,
         IntakeRoller.class);
 
-    // WPILib exposes no onCommandExecute hook, so subtracting the subsystem periodics from the
-    // scheduler's total is the only way to see what running commands actually cost.
     double commandExecuteOverhead = Watchdawg.last(Robot.class, "commandScheduler") - subsystemPeriodicTotal;
 
     double laps = Watchdawg.last(Robot.class, "preamble")
@@ -533,19 +456,12 @@ public class Robot extends LoggedRobot {
     Logger.recordOutput("Watchdog/_Summary/robotPeriodicTotal", robotPeriodicTotal);
     Logger.recordOutput("Watchdog/_Summary/subsystemPeriodicTotal", subsystemPeriodicTotal);
     Logger.recordOutput("Watchdog/_Summary/commandExecuteOverhead", commandExecuteOverhead);
-    // Sanity check: should sit near zero. Anything else means a block was added without a lap().
+
     Logger.recordOutput("Watchdog/_Summary/unaccounted", robotPeriodicTotal - laps);
   }
 
   @Override
-  public void teleopInit() {
-    if (m_autonomousCommand != null) {
-      m_autonomousCommand.cancel();
-    }
-  }
-
-  @Override
-  public void testInit() {
+  public void utilityStart() {
     CommandScheduler.getInstance().cancelAll();
   }
 

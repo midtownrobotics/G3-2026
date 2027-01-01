@@ -1,23 +1,23 @@
 package frc.robot.subsystems.intake;
 
-import static edu.wpi.first.units.Units.Amps;
-import static edu.wpi.first.units.Units.Degrees;
-import static edu.wpi.first.units.Units.Volts;
+import static org.wpilib.units.Units.Amps;
+import static org.wpilib.units.Units.Degrees;
+import static org.wpilib.units.Units.Volts;
 
 import java.util.function.Supplier;
 
 import org.littletonrobotics.junction.Logger;
 
-import edu.wpi.first.math.filter.LinearFilter;
-import edu.wpi.first.units.measure.Angle;
-import edu.wpi.first.units.measure.Voltage;
-import edu.wpi.first.wpilibj.Alert;
-import edu.wpi.first.wpilibj.Alert.AlertType;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Commands;
-import edu.wpi.first.wpilibj2.command.SubsystemBase;
-import edu.wpi.first.wpilibj2.command.button.Trigger;
+import org.wpilib.math.filter.LinearFilter;
+import org.wpilib.units.measure.Angle;
+import org.wpilib.units.measure.Voltage;
+import org.wpilib.util.Alert;
+import org.wpilib.util.Alert.Level;
+import org.wpilib.tunable.Tunables;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.Commands;
+import org.wpilib.command2.SubsystemBase;
+import org.wpilib.command2.button.Trigger;
 import frc.lib.LoggedTunableNumber;
 import frc.lib.Watchdawg;
 import frc.robot.LoopToggles;
@@ -29,18 +29,13 @@ public class IntakePivot extends SubsystemBase {
   private final Trigger m_currentSpikeTrigger;
   private final LinearFilter m_currentSpikeFilter;
   private final Alert m_talonConnectionAlert = new Alert("IntakePivot TalonFX motor is not connected",
-      AlertType.kWarning);
-  private final Alert m_stallAlert = new Alert("IntakePivot stalling", AlertType.kWarning);
+      Level.MEDIUM);
+  private final Alert m_stallAlert = new Alert("IntakePivot stalling", Level.MEDIUM);
   private final Watchdawg m_watchdog;
   private final LoopToggle m_loopEnabled = LoopToggles.create("IntakePivot");
 
   private final LoggedTunableNumber m_setpointAngle = new LoggedTunableNumber("IntakePivot/SetpointAngleDegrees", 0);
 
-  /**
-   * Latest polled value of {@link #m_setpointAngle}. Polled from {@link #periodic()}, so the
-   * dashboard value is picked up every loop whether or not the tuning command happens to be running,
-   * and the value the tuning command uses is logged.
-   */
   private Angle m_tuningSetpoint = Degrees.zero();
 
   public IntakePivot(IntakePivotIO io) {
@@ -48,7 +43,7 @@ public class IntakePivot extends SubsystemBase {
     m_currentSpikeFilter = LinearFilter.movingAverage(5);
     m_currentSpikeTrigger = new Trigger(this::getIsCurrentSpiking);
     m_watchdog = new Watchdawg(getClass());
-    SmartDashboard.putData("TuningModes/IntakePivot", tuningMode());
+    Tunables.publish("TuningModes/IntakePivot", tuningMode());
   }
 
   @Override

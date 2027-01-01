@@ -1,7 +1,7 @@
 package frc.robot.controls;
 
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.button.Trigger;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.button.Trigger;
 
 public interface Controls {
   public static double kDriverJoystickThreshold = 0.1;
@@ -43,8 +43,6 @@ public interface Controls {
   public Trigger increaseTurretAngle();
 
   public Trigger decreaseTurretAngle();
-
-	public Trigger wallAndBulldoze();
 
   public double getDriveForward();
 
